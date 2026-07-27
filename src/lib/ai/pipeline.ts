@@ -1,7 +1,7 @@
 import { generateObject } from 'ai';
 import fs from 'fs';
 import path from 'path';
-import { getExtractModel, getScoreModel } from './openrouter';
+import { openrouter, getExtractModel, getScoreModel } from './openrouter';
 import {
   parsedJdSchema,
   ParsedJd,
@@ -111,8 +111,8 @@ ${jdText}
 }
 
 // 2. Candidate Profile Extractor (Call A)
-export async function extractProfile(resumeText: string): Promise<CandidateProfile> {
-  const model = getExtractModel();
+export async function extractProfile(resumeText: string, modelOverride?: string): Promise<CandidateProfile> {
+  const model = modelOverride ? openrouter(modelOverride) : getExtractModel();
 
   const response = await generateObject({
     model,
@@ -133,9 +133,10 @@ ${resumeText}
 export async function evaluateScorecard(
   jd: ParsedJd,
   profile: CandidateProfile,
-  deterministic: DeterministicResult
+  deterministic: DeterministicResult,
+  modelOverride?: string
 ): Promise<Scorecard> {
-  const model = getScoreModel();
+  const model = modelOverride ? openrouter(modelOverride) : getScoreModel();
 
   // Load routed knowledge based on JD pillars
   const knowledgeBase = loadRoutedKnowledge(jd.pillar || []);

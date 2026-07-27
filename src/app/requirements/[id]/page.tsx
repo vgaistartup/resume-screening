@@ -157,12 +157,17 @@ export default function RequirementCandidates() {
 
       // Try to run live AI screening first using the newly configured OpenRouter key
       try {
+        const customModelExtract = localStorage.getItem('os_model_extract') || undefined;
+        const customModelScore = localStorage.getItem('os_model_score') || undefined;
+
         const res = await fetch('/api/screen/evaluate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             jd: requirement.parsed_jd,
-            rawText: resumeText
+            rawText: resumeText,
+            modelExtract: customModelExtract,
+            modelScore: customModelScore
           })
         });
 

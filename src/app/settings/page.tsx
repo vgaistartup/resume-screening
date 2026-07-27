@@ -192,45 +192,115 @@ export default function WorkspaceSettings() {
             </section>
 
             {/* Panel 2: LLM Models */}
-            <section id="models" className="glass-card rounded-xl p-6 border border-gray-850 space-y-6">
+            <section id="models" className="glass-card rounded-xl p-6 border border-gray-855 space-y-6">
               <div className="flex items-center gap-2 border-b border-gray-850 pb-4">
                 <Cpu className="h-5 w-5 text-orange-655" />
                 <h2 className="text-sm font-black uppercase tracking-wider text-gray-300">LLM Engine Configurations</h2>
               </div>
 
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
-                    Profile Extraction Model (Call A)
-                  </label>
-                  <select
-                    value={modelExtract}
-                    onChange={(e) => setModelExtract(e.target.value)}
-                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-gray-400 outline-none focus:border-orange-500/50"
-                  >
-                    <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku (Fast & Efficient)</option>
-                    <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
-                    <option value="meta-llama/llama-3-8b-instruct">Llama 3 8B Instruct</option>
-                  </select>
-                  <p className="text-[10px] text-gray-500 mt-1">Cheap model utilized for structured text-to-JSON extraction.</p>
-                </div>
+              {/* Model pricing rates (per Million tokens) */}
+              {(() => {
+                const modelPricing: Record<string, { name: string; input: number; output: number }> = {
+                  'anthropic/claude-3.5-haiku': { name: 'Claude 3.5 Haiku', input: 0.80, output: 4.00 },
+                  'deepseek/deepseek-chat': { name: 'DeepSeek V3', input: 0.14, output: 0.28 },
+                  'openai/gpt-4o-mini': { name: 'GPT-4o Mini', input: 0.15, output: 0.60 },
+                  'anthropic/claude-sonnet-4.5': { name: 'Claude 4.5 Sonnet', input: 3.00, output: 15.00 },
+                  'anthropic/claude-3-5-sonnet': { name: 'Claude 3.5 Sonnet', input: 3.00, output: 15.00 },
+                  'deepseek/deepseek-r1': { name: 'DeepSeek R1', input: 0.55, output: 2.19 },
+                  'meta-llama/llama-3-8b-instruct': { name: 'Llama 3 8B Instruct', input: 0.20, output: 0.60 },
+                  'openai/gpt-4o': { name: 'GPT-4o', input: 2.50, output: 10.00 }
+                };
 
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
-                    Evaluation & Scoring Model (Call B)
-                  </label>
-                  <select
-                    value={modelScore}
-                    onChange={(e) => setModelScore(e.target.value)}
-                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-gray-400 outline-none focus:border-orange-500/50"
-                  >
-                    <option value="anthropic/claude-sonnet-4.5">Claude 4.5 Sonnet (Strong Reasoning)</option>
-                    <option value="anthropic/claude-3-5-sonnet">Claude 3.5 Sonnet</option>
-                    <option value="openai/gpt-4o">GPT-4o</option>
-                  </select>
-                  <p className="text-[10px] text-gray-500 mt-1">High-reasoning model for final scorecard evaluations, flags, and citation routing.</p>
-                </div>
-              </div>
+                const extPricing = modelPricing[modelExtract] || { name: modelExtract, input: 0, output: 0 };
+                const scrPricing = modelPricing[modelScore] || { name: modelScore, input: 0, output: 0 };
+                
+                // Typical extraction (Call A): 3,000 input, 600 output tokens
+                const extCost = (3000 * extPricing.input + 600 * extPricing.output) / 1000000;
+                // Typical scoring (Call B): 8,000 input, 1,500 output tokens
+                const scrCost = (8000 * scrPricing.input + 1500 * scrPricing.output) / 1000000;
+                const totalSingle = extCost + scrCost;
+
+                // Claude 3.5 Haiku + Claude 3.5 Sonnet (Standard comparison tier)
+                const claudeCost = ((3000 * 0.80 + 600 * 4.00) + (8000 * 3.00 + 1500 * 15.00)) / 1000000;
+                const savingsPct = totalSingle < claudeCost ? Math.round(((claudeCost - totalSingle) / claudeCost) * 100) : 0;
+
+                return (
+                  <div className="space-y-6">
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+                          Profile Extraction Model (Call A)
+                        </label>
+                        <select
+                          value={modelExtract}
+                          onChange={(e) => setModelExtract(e.target.value)}
+                          className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-gray-400 outline-none focus:border-orange-500/50"
+                        >
+                          <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku ($0.80/M in, $4.00/M out)</option>
+                          <option value="deepseek/deepseek-chat">DeepSeek V3 ($0.14/M in, $0.28/M out) - Recommended</option>
+                          <option value="openai/gpt-4o-mini">GPT-4o Mini ($0.15/M in, $0.60/M out)</option>
+                          <option value="meta-llama/llama-3-8b-instruct">Llama 3 8B Instruct ($0.20/M in, $0.60/M out)</option>
+                        </select>
+                        <p className="text-[10px] text-gray-500 mt-1">Cheap model utilized for structured text-to-JSON extraction.</p>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+                          Evaluation & Scoring Model (Call B)
+                        </label>
+                        <select
+                          value={modelScore}
+                          onChange={(e) => setModelScore(e.target.value)}
+                          className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-gray-400 outline-none focus:border-orange-500/50"
+                        >
+                          <option value="anthropic/claude-sonnet-4.5">Claude 4.5 Sonnet ($3.00/M in, $15.00/M out)</option>
+                          <option value="anthropic/claude-3-5-sonnet">Claude 3.5 Sonnet ($3.00/M in, $15.00/M out)</option>
+                          <option value="deepseek/deepseek-r1">DeepSeek R1 ($0.55/M in, $2.19/M out) - Recommended</option>
+                          <option value="openai/gpt-4o">GPT-4o ($2.50/M in, $10.00/M out)</option>
+                        </select>
+                        <p className="text-[10px] text-gray-500 mt-1">High-reasoning model for final scorecard evaluations, flags, and citation routing.</p>
+                      </div>
+                    </div>
+
+                    {/* Cost Dashboard panel */}
+                    <div className="bg-gray-950 p-4 rounded-xl border border-gray-850 space-y-3.5">
+                      <div className="flex justify-between items-center text-xs font-black uppercase tracking-widest text-gray-300">
+                        <span>Estimated Tokens Cost Matrix</span>
+                        {savingsPct > 0 && (
+                          <span className="bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded text-[10px]">
+                            -{savingsPct}% Cost Savings
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4 text-center">
+                        <div className="bg-gray-900 border border-gray-850 p-2.5 rounded-lg">
+                          <p className="text-[9px] font-bold text-gray-500 uppercase tracking-widest leading-none">Per Single Screen</p>
+                          <p className="text-lg font-black text-gray-300 mt-1">${totalSingle.toFixed(5)}</p>
+                        </div>
+                        <div className="bg-gray-900 border border-gray-850 p-2.5 rounded-lg">
+                          <p className="text-[9px] font-bold text-gray-500 uppercase tracking-widest leading-none">Per 100 Resumes</p>
+                          <p className="text-lg font-black text-gray-300 mt-1">${(totalSingle * 100).toFixed(3)}</p>
+                        </div>
+                      </div>
+
+                      {/* Cost Comparison Slider track */}
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[9px] text-gray-500 uppercase font-black tracking-wider">
+                          <span>Selected Config Rate</span>
+                          <span>Claude Max Rate ($5.13 / 100)</span>
+                        </div>
+                        <div className="h-2 w-full bg-gray-900 rounded-full overflow-hidden border border-gray-855">
+                          <div 
+                            className="h-full bg-gradient-to-r from-orange-500 to-amber-500 transition-all duration-500" 
+                            style={{ width: `${Math.min((totalSingle / claudeCost) * 100, 100)}%` }} 
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div className="pt-2 border-t border-gray-850 flex justify-end">
                 <button
