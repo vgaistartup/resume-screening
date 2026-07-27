@@ -144,9 +144,73 @@ export default function CandidateScorecard() {
     );
   };
 
+  const MatrixPlot = ({ fit, trust }: { fit: number; trust: number }) => {
+    const quadrant = fit >= 70 && trust >= 70 
+      ? 'Star Match' 
+      : fit >= 70 
+      ? 'Wildcard (Verify Gaps)' 
+      : trust >= 70 
+      ? 'Safe Match (Low Fit)' 
+      : 'Weak Match / High Risk';
+      
+    const quadClass = fit >= 70 && trust >= 70 
+      ? 'bg-green-500/10 text-green-700 border-green-500/20' 
+      : fit >= 70 
+      ? 'bg-yellow-500/10 text-yellow-750 border-yellow-500/20' 
+      : trust >= 70 
+      ? 'bg-blue-500/10 text-blue-700 border-blue-500/20' 
+      : 'bg-red-500/10 text-red-700 border-red-500/20';
+
+    return (
+      <div className="flex flex-col items-center gap-3 bg-gray-950 p-4 rounded-xl border border-gray-850 w-full max-w-xs shrink-0 self-center">
+        <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">Fit-Trust Matrix Plot</span>
+        <div className="relative h-28 w-28 border-l border-b border-gray-800">
+          {/* Grid lines */}
+          <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 border border-dashed border-gray-800/40 pointer-events-none" />
+          
+          {/* Dynamic Candidate Point */}
+          <div 
+            className="absolute h-3 w-3 rounded-full bg-gradient-to-tr from-orange-600 to-amber-500 border border-white shadow-[0_0_8px_rgba(249,115,22,0.6)] -translate-x-1/2 translate-y-1/2 transition-all duration-1000"
+            style={{ 
+              left: `${fit}%`, 
+              bottom: `${trust}%` 
+            }}
+            title={`Fit: ${fit}%, Trust: ${trust}%`}
+          />
+          
+          {/* Axis Labels */}
+          <span className="absolute bottom-1 right-1 text-[7px] font-extrabold text-gray-500 uppercase">Fit →</span>
+          <span className="absolute left-1 top-1 text-[7px] font-extrabold text-gray-500 uppercase -rotate-90 origin-left translate-y-4">Trust →</span>
+        </div>
+        <span className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded border ${quadClass}`}>
+          {quadrant}
+        </span>
+      </div>
+    );
+  };
+
   const tier = score?.recommendation_tier || 'pending';
   const tierDetails = getTierDetails(tier);
   const TierIcon = tierDetails.icon;
+
+  // Compute Must-Haves dynamic checklist
+  const mustHaves = requirement?.parsed_jd?.must_haves || [];
+  const modulesClaimed = candidate?.parsed_profile?.modules_claimed || [];
+  const certsClaimed = candidate?.parsed_profile?.certs_claimed || [];
+  const resumeText = candidate?.raw_text || '';
+
+  const triageMustHaves = mustHaves.map((reqTerm: string) => {
+    const termLower = reqTerm.toLowerCase().trim();
+    const isModuleMatch = modulesClaimed.some((m: string) => m.toLowerCase().includes(termLower));
+    const isCertMatch = certsClaimed.some((c: string) => c.toLowerCase().includes(termLower));
+    const isTextMatch = resumeText.toLowerCase().includes(termLower);
+    
+    return {
+      name: reqTerm,
+      verified: isModuleMatch || isCertMatch || isTextMatch,
+      type: isCertMatch ? 'Certification' : 'Module / Skill'
+    };
+  });
 
   return (
     <div className="min-h-screen bg-gray-950 text-gray-400 flex flex-col">
@@ -228,26 +292,66 @@ export default function CandidateScorecard() {
               </div>
             </div>
 
+            {/* Must-Haves Hard Gates Grid */}
+            {triageMustHaves.length > 0 && (
+              <div className="glass-card rounded-xl p-6 border border-gray-855 space-y-3">
+                <h3 className="text-xs font-black uppercase tracking-widest text-gray-300 border-b border-gray-855 pb-3 flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-orange-500" />
+                  <span>Must-Have Hard Gates Verification ({triageMustHaves.filter((x: any) => x.verified).length}/{triageMustHaves.length})</span>
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  {triageMustHaves.map((gate: any, idx: number) => (
+                    <div 
+                      key={idx} 
+                      className={`p-3.5 rounded-xl border flex items-center justify-between transition-all ${
+                        gate.verified 
+                          ? 'bg-green-500/10 border-green-500/20 text-green-700' 
+                          : 'bg-red-500/10 border-red-500/20 text-red-700'
+                      }`}
+                    >
+                      <div className="space-y-0.5">
+                        <p className="text-xs font-black uppercase tracking-wider">{gate.name}</p>
+                        <p className="text-[9px] font-bold text-gray-500 uppercase tracking-widest">{gate.type}</p>
+                      </div>
+                      <div>
+                        {gate.verified ? (
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-green-500 text-white font-extrabold text-xs shadow-sm">✓</span>
+                        ) : (
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white font-extrabold text-xs shadow-sm">✕</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Twin Score Dials and subscores */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Dials Column */}
-              <div className="glass-card rounded-xl p-6 border border-gray-850 flex flex-row lg:flex-col justify-around items-center gap-6">
-                <ScoreDial
-                  score={score?.fit_score || 0}
-                  label="Fit Index"
-                  colorClass="stroke-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.3)]"
-                />
-                <ScoreDial
-                  score={score?.trust_score || 0}
-                  label="Trust Index"
-                  colorClass={
-                    score?.trust_level === 'High'
-                      ? 'stroke-green-500'
-                      : score?.trust_level === 'Medium'
-                      ? 'stroke-yellow-500'
-                      : 'stroke-red-500'
-                  }
-                />
+              {/* Dials & Plot Sidebar Column */}
+              <div className="glass-card rounded-xl p-6 border border-gray-850 flex flex-col items-center gap-6 justify-center">
+                <h3 className="text-xs font-black uppercase tracking-widest text-gray-300 border-b border-gray-850 pb-2 w-full text-center">
+                  Quantitative Index
+                </h3>
+                <div className="flex flex-row lg:flex-col justify-around w-full gap-4">
+                  <ScoreDial
+                    score={score?.fit_score || 0}
+                    label="Fit Index"
+                    colorClass="stroke-orange-500"
+                  />
+                  <ScoreDial
+                    score={score?.trust_score || 0}
+                    label="Trust Index"
+                    colorClass={
+                      score?.trust_level === 'High'
+                        ? 'stroke-green-500'
+                        : score?.trust_level === 'Medium'
+                        ? 'stroke-yellow-500'
+                        : 'stroke-red-500'
+                    }
+                  />
+                </div>
+                <MatrixPlot fit={score?.fit_score || 0} trust={score?.trust_score || 0} />
               </div>
 
               {/* Subscores Column */}
