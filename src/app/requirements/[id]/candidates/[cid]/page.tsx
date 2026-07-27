@@ -114,10 +114,10 @@ export default function CandidateScorecard() {
     return (
       <div className="flex flex-col items-center gap-2">
         <div className="relative h-28 w-28">
-          {/* Inner glass overlay */}
-          <div className="absolute inset-0.5 rounded-full bg-gray-100 flex flex-col items-center justify-center border border-gray-800">
-            <span className="text-2xl font-black text-gray-300">{score}</span>
-            <span className="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{label}</span>
+          {/* Inner circle with premium shadow and border - mapped to raw white bg to avoid charcoal mapping conflicts */}
+          <div className="absolute inset-3 rounded-full bg-white flex flex-col items-center justify-center shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-gray-800/10">
+            <span className="text-2xl font-black text-gray-300 leading-none">{score}</span>
+            <span className="text-[7.5px] uppercase tracking-wider text-gray-500 font-bold mt-1">{label}</span>
           </div>
           {/* Outer stroke tracks */}
           <svg className="h-full w-full -rotate-90">
@@ -126,14 +126,14 @@ export default function CandidateScorecard() {
               cy="56"
               r={radius}
               className="stroke-gray-850 fill-transparent"
-              strokeWidth="6.5"
+              strokeWidth="5"
             />
             <circle
               cx="56"
               cy="56"
               r={radius}
               className={`fill-transparent transition-all duration-1000 ${colorClass}`}
-              strokeWidth="6.5"
+              strokeWidth="5"
               strokeDasharray={strokeDash}
               strokeDashoffset={offset}
               strokeLinecap="round"
@@ -270,24 +270,24 @@ export default function CandidateScorecard() {
                     const isOpen = expandedSection === sub.key;
 
                     return (
-                      <div key={sub.key} className="space-y-1.5">
+                      <div key={sub.key} className="p-3 rounded-xl border border-gray-850 bg-gray-950/20 hover:bg-gray-950/30 transition-all duration-200 space-y-2">
                         <button
                           onClick={() => toggleSection(sub.key)}
                           className="flex w-full items-center justify-between text-xs text-gray-400 font-semibold hover:text-gray-900 transition-all text-left"
                         >
-                          <span className="flex items-center gap-1.5">
-                            {isOpen ? <ChevronUp className="h-3.5 w-3.5 text-gray-500" /> : <ChevronDown className="h-3.5 w-3.5 text-gray-500" />}
-                            {sub.label}
+                          <span className="flex items-center gap-2">
+                            {isOpen ? <ChevronUp className="h-4 w-4 text-orange-500" /> : <ChevronDown className="h-4 w-4 text-gray-500" />}
+                            <span>{sub.label}</span>
                           </span>
-                          <span className="font-bold text-gray-300">{val}%</span>
+                          <span className="font-bold text-gray-300 bg-gray-900 border border-gray-850 rounded px-1.5 py-0.5 text-[10px]">{val}%</span>
                         </button>
                         {/* Bar */}
-                        <div className="h-2 w-full bg-gray-900 rounded-full overflow-hidden border border-gray-850">
+                        <div className="h-2 w-full bg-gray-950 rounded-full overflow-hidden border border-gray-850/50">
                           <div className={`h-full rounded-full transition-all duration-1000 ${sub.color}`} style={{ width: `${val}%` }} />
                         </div>
                         {/* Expanded details citation */}
                         {isOpen && data && (
-                          <div className="bg-gray-950/50 border border-gray-900 rounded-lg p-3 text-xs leading-relaxed text-gray-400 space-y-1.5">
+                          <div className="bg-gray-900 border border-gray-850 rounded-lg p-3 text-xs leading-relaxed text-gray-400 space-y-1.5">
                             <p className="font-medium text-gray-300">{data.evidence}</p>
                             {score?.evidence?.map((cit: any, idx: number) => (
                               <div key={idx} className="border-l-2 border-orange-500/40 pl-2.5 mt-2 text-[11px] italic text-gray-500">
