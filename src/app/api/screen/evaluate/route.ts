@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { extractProfile, evaluateScorecard } from '@/lib/ai/pipeline';
+import { extractProfile, evaluateScorecard, auditEmployerPlausibility } from '@/lib/ai/pipeline';
 import { runDeterministicChecks } from '@/lib/scoring/deterministic';
 
 export const maxDuration = 300; // Allow 5 minutes for AI screening execution
@@ -14,6 +14,18 @@ export async function POST(request: Request) {
 
     // 1. Extract Profile (Call A)
     const profile = await extractProfile(rawText);
+
+    // Run employer plausibility verification
+    profile.employers = await Promise.all(
+      (profile.employers || []).map(async (emp: any) => {
+        const audit = await auditEmployerPlausibility(emp.name);
+        return {
+          ...emp,
+          verification_status: audit.status,
+          verification_evidence: audit.evidence
+        };
+      })
+    );
 
     // 2. Run Deterministic Checks
     const deterministic = runDeterministicChecks(profile);

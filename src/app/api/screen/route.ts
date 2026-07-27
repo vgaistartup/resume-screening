@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/lib/db/serviceRole';
 import { extractTextFromBuffer } from '@/lib/parser/extractor';
-import { extractProfile, evaluateScorecard } from '@/lib/ai/pipeline';
+import { extractProfile, evaluateScorecard, auditEmployerPlausibility } from '@/lib/ai/pipeline';
 import { runDeterministicChecks } from '@/lib/scoring/deterministic';
 import { createClient as createServerClient } from '@/lib/db/server';
 
@@ -80,6 +80,18 @@ export async function POST(request: Request) {
     await supabase.from('candidates').update({ status: 'scoring', raw_text: rawText }).eq('id', candidateId);
     
     const profile = await extractProfile(rawText);
+
+    // Run employer plausibility verification
+    profile.employers = await Promise.all(
+      (profile.employers || []).map(async (emp: any) => {
+        const audit = await auditEmployerPlausibility(emp.name);
+        return {
+          ...emp,
+          verification_status: audit.status,
+          verification_evidence: audit.evidence
+        };
+      })
+    );
 
     // Save profile metadata
     await supabase.from('candidates').update({

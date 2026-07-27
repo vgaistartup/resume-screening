@@ -368,9 +368,9 @@ export default function CandidateScorecard() {
                       const isJane = candidate.id === 'cand-jane';
                       const isBob = candidate.id === 'cand-bob';
 
-                      let statusLabel = 'Unconfirmed';
+                      let statusLabel = emp.verification_status || 'Unconfirmed';
                       let statusClass = 'bg-gray-900 text-gray-400 border-gray-850';
-                      let linkText = 'Web verification disabled (Tavily absent)';
+                      let linkText = emp.verification_evidence || 'Web verification disabled (Tavily absent)';
 
                       if (isAlice) {
                         statusLabel = 'Confirmed';
@@ -386,6 +386,15 @@ export default function CandidateScorecard() {
                         statusLabel = 'Unconfirmed';
                         statusClass = 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20';
                         linkText = 'Absence of evidence. Small local firm with no public Oracle technographics.';
+                      } else {
+                        // Apply dynamic styles for real candidate parsed employers
+                        if (statusLabel === 'Confirmed') {
+                          statusClass = 'bg-green-500/10 text-green-400 border-green-500/20';
+                        } else if (statusLabel === 'Plausible') {
+                          statusClass = 'bg-blue-500/10 text-blue-400 border-blue-500/20';
+                        } else if (statusLabel === 'Unconfirmed') {
+                          statusClass = 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20';
+                        }
                       }
 
                       return (

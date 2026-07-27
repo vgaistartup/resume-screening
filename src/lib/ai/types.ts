@@ -37,6 +37,8 @@ export const candidateProfileSchema = z.object({
       start: z.string().nullable(), // YYYY-MM
       end: z.string().nullable(),   // YYYY-MM or 'Present'
       clients: z.array(z.string()),
+      verification_status: z.enum(['Confirmed', 'Plausible', 'Unconfirmed']).optional(),
+      verification_evidence: z.string().optional(),
     })
   ),
   modules_claimed: z.array(z.string()),
