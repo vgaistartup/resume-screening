@@ -1,0 +1,42 @@
+{
+  "0-2": {
+    "title": "Junior Consultant / Associate",
+    "min_years": 0,
+    "max_years": 2,
+    "expected_implementations": "0-1 cycle",
+    "ownership_level": "Individual contributor, task-oriented execution under guidance, bug fixing, simple data loading.",
+    "expected_artifacts": ["Basic test scripts", "Simple documentation support", "Basic report execution results"]
+  },
+  "3-5": {
+    "title": "Consultant / Senior Consultant",
+    "min_years": 3,
+    "max_years": 5,
+    "expected_implementations": "1-2 full-cycle implementations",
+    "ownership_level": "Independent module owner, configures specific sub-modules, leads client requirements gathering workshops for single tracks.",
+    "expected_artifacts": ["MC050/FDD (Functional Design Documents)", "Configuration workbooks (BR100/FSM files)", "SIT/UAT test scenarios"]
+  },
+  "6-10": {
+    "title": "Lead Consultant / Manager",
+    "min_years": 6,
+    "max_years": 10,
+    "expected_implementations": "3-4 full-cycle implementations",
+    "ownership_level": "Track Lead / Solution Owner for a full pillar (e.g. SCM or Financials). Coordinates cross-module integrations, manages offshore delivery teams.",
+    "expected_artifacts": ["End-to-end Process flow designs", "Integration design documents (MD050/OIC blueprints)", "Transition and Cutover plans"]
+  },
+  "10-15": {
+    "title": "Principal Consultant / Solution Architect",
+    "min_years": 10,
+    "max_years": 15,
+    "expected_implementations": "5+ full-cycle implementations",
+    "ownership_level": "Design Authority. Leads multi-pillar global designs. Responsible for design approvals, custom solution architecture, SLA overrides, and C-level alignment.",
+    "expected_artifacts": ["Enterprise architecture blueprints", "SLA custom designs", "Global COA structure definition docs", "Risk & Mitigation reports"]
+  },
+  "15+": {
+    "title": "Enterprise Architect / Practice Lead / Director",
+    "min_years": 15,
+    "max_years": 100,
+    "expected_implementations": "8+ full-cycle implementations / global rollouts",
+    "ownership_level": "Program Delivery Director / Enterprise Architect. Oversees entire digital transformations, manages vendor relationships, steers steering committee review boards, governs global template rollout designs.",
+    "expected_artifacts": ["Digital transformation roadmaps", "Program governance frameworks", "Global template design frameworks", "TCO/ROI analysis models"]
+  }
+}

@@ -1,0 +1,176 @@
+import { generateObject } from 'ai';
+import fs from 'fs';
+import path from 'path';
+import { getExtractModel, getScoreModel } from './openrouter';
+import {
+  parsedJdSchema,
+  ParsedJd,
+  candidateProfileSchema,
+  CandidateProfile,
+  scorecardSchema,
+  Scorecard,
+} from './types';
+import { DeterministicResult } from '../scoring/deterministic';
+
+// Helper to load routed knowledge files
+function loadRoutedKnowledge(pillars: string[]): string {
+  let content = '=== SYSTEM REFERENCE DOMAIN KNOWLEDGE ===\n\n';
+  
+  // Always load common guidelines
+  try {
+    const commonPath = path.join(process.cwd(), 'knowledge', 'pillars', 'common.md');
+    if (fs.existsSync(commonPath)) {
+      content += fs.readFileSync(commonPath, 'utf-8') + '\n\n';
+    }
+  } catch (e) {
+    console.error('Failed to load common.md', e);
+  }
+
+  // Always load master reference
+  try {
+    const referencePath = path.join(process.cwd(), 'knowledge', 'oracle-master-reference.md');
+    if (fs.existsSync(referencePath)) {
+      content += fs.readFileSync(referencePath, 'utf-8') + '\n\n';
+    }
+  } catch (e) {
+    console.error('Failed to load oracle-master-reference.md', e);
+  }
+
+  // Always load playbook guidelines
+  try {
+    const playbookPath = path.join(process.cwd(), 'knowledge', 'screening-playbook.md');
+    if (fs.existsSync(playbookPath)) {
+      content += fs.readFileSync(playbookPath, 'utf-8') + '\n\n';
+    }
+  } catch (e) {
+    console.error('Failed to load screening-playbook.md', e);
+  }
+
+  // Load pillar-specific files
+  pillars.forEach(pillar => {
+    const p = pillar.toLowerCase().trim();
+    if (!p) return;
+    try {
+      const pPath = path.join(process.cwd(), 'knowledge', 'pillars', `${p}.md`);
+      if (fs.existsSync(pPath)) {
+        content += `=== PILLAR REFERENCE: ${pillar.toUpperCase()} ===\n`;
+        content += fs.readFileSync(pPath, 'utf-8') + '\n\n';
+      }
+    } catch (e) {
+      console.error(`Failed to load pillar knowledge for: ${p}`, e);
+    }
+  });
+
+  return content;
+}
+
+// 1. JD Parser Pipeline
+export async function parseJd(jdText: string): Promise<ParsedJd> {
+  const model = getExtractModel();
+  
+  // Load mapping and taxonomy helpers for context if they exist
+  let tableContext = '';
+  try {
+    const certMap = fs.readFileSync(path.join(process.cwd(), 'knowledge', 'tables', 'cert_map.json'), 'utf-8');
+    tableContext += `Available Certifications Mapping:\n${certMap}\n\n`;
+  } catch (e) {}
+
+  const response = await generateObject({
+    model,
+    schema: parsedJdSchema,
+    prompt: `You are an expert Oracle ERP Job Description Parser. Extract structured information from the following Job Description (JD).
+Identify the lineage (fusion cloud, EBS, or both), the pillars (financials, scm, hcm, ppm, epm, technical, cx), the required modules, and candidate qualifications.
+
+${tableContext}
+
+Job Description Text:
+${jdText}
+`,
+  });
+
+  return response.object;
+}
+
+// 2. Candidate Profile Extractor (Call A)
+export async function extractProfile(resumeText: string): Promise<CandidateProfile> {
+  const model = getExtractModel();
+
+  const response = await generateObject({
+    model,
+    schema: candidateProfileSchema,
+    prompt: `You are a specialist parser for Oracle ERP resumes. Analyze the following raw resume text and extract a structured profile.
+Be accurate with project dates (extract as YYYY-MM if possible), employers, specific modules claimed, and exam certifications (e.g. 1Z0-1054).
+Estimate the candidate's total years of experience in Oracle ERP.
+
+Resume Text:
+${resumeText}
+`,
+  });
+
+  return response.object;
+}
+
+// 3. Scorecard Evaluator (Call B)
+export async function evaluateScorecard(
+  jd: ParsedJd,
+  profile: CandidateProfile,
+  deterministic: DeterministicResult
+): Promise<Scorecard> {
+  const model = getScoreModel();
+
+  // Load routed knowledge based on JD pillars
+  const knowledgeBase = loadRoutedKnowledge(jd.pillar || []);
+
+  const systemInstructions = `You are a Senior Oracle ERP Solutions Architect and Lead Recruiter. Your task is to evaluate a candidate's resume profile against a Job Description (JD) and deterministic validation checks.
+You must use the embedded knowledge base (which provides Oracle history, module setups, database structures, and fraud detection rubrics) to grade the candidate.
+
+${knowledgeBase}
+
+CRITICAL SCORING RUBRIC:
+1. Axis A - Fit Score (0-100):
+   - Skills/Module Match (35%): Grade based on evidence of specific Oracle configuration tasks (e.g., SLA rules, Rapid Implementation sheet prep, setup steps, key tables like GL_BALANCES). Buzzwords without details receive low sub-scores.
+   - Experience Depth & Seniority (25%): Compare the profile to the seniority bands in the reference. Look for full-cycle implementations, cutover tasks, and architecture authority.
+   - Certifications (15%): Award points for correctly mapped certifications.
+   - Domain/Industry Fit (10%): Match candidate's background with JD industry.
+   - Recency (10%): Deduct points if core modules are unused for over 3-5 years. Reward Redwood/AI Agent knowledge for Fusion roles.
+   - Communication/Resume Quality (5%): Quantified outcomes and clear structural flow.
+
+2. Axis B - Trust Score (0-100):
+   - Review the deterministic checks provided in the user input.
+   - Chronology Audit: If chronology is marked invalid (pre-GA release claims), you must flag a hard contradiction, cap the trust score at Low (e.g., < 45), and mark recommendation_tier as "contradicted".
+   - Cert Mapping: Mismatched certification codes (e.g. claiming a Payroll code for GL) must reduce trust and trigger a red flag.
+   - Timeline Consistency: Gaps, overlapping dates, or career velocity issues must reduce trust.
+   - Specificity Density: Evaluate whether the projects list checkable, concrete setups, tables, or APIs rather than copy-pasted generic text.
+
+3. Recommendation Tier:
+   - Fit >= 70 & Trust High -> 'strong_match_high_trust'
+   - Fit >= 70 & Trust Med/Low -> 'strong_match_low_trust'
+   - Fit < 70 -> 'weak_match'
+   - Chronology failure / Hard Contradiction -> 'contradicted' (Always output "contradicted" if there is a chronology check failure).
+
+4. Evidence Citations:
+   - Provide exact citations matching sentences in the resume for your sub-score decisions.
+
+Output must be JSON conforming to the requested schema. Provide clear explanations for every score.`;
+
+  const userContent = `Evaluate this candidate profile against the JD.
+
+JOB DESCRIPTION (JD):
+${JSON.stringify(jd, null, 2)}
+
+CANDIDATE PROFILE:
+${JSON.stringify(profile, null, 2)}
+
+DETERMINISTIC VERIFICATION CHECKS:
+${JSON.stringify(deterministic, null, 2)}
+`;
+
+  const response = await generateObject({
+    model,
+    schema: scorecardSchema,
+    system: systemInstructions,
+    prompt: userContent,
+  });
+
+  return response.object;
+}

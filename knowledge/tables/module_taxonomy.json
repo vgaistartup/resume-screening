@@ -1,0 +1,51 @@
+{
+  "General Ledger": {
+    "ebs_terms": ["Set of Books", "FSG (Financial Statement Generator)", "SLA (Subledger Accounting)", "ADFdi journal upload", "GL_BALANCES"],
+    "fusion_terms": ["FSM (Functional Setup Manager)", "Rapid Implementation spreadsheets", "OTBI (Oracle Transactional Business Intelligence)", "Smart View", "Calculation Manager"],
+    "depth_markers": ["Data Access Set", "Cross Validation Rules (CVR)", "Revaluation and Translation", "Intercompany Balancing Rules", "Ledger Sets", "Secondary Ledgers"],
+    "junior_markers": ["Journal Entry", "Journal Posting", "Reconciliation", "Opening periods", "Entering rates"],
+    "senior_markers": ["Chart of Accounts (COA) Design", "Multi-GAAP compliance", "Global Consolidation System (GCS)", "Custom SLA rules Configuration"]
+  },
+  "Payables": {
+    "ebs_terms": ["AP Invoice Workbench", "Payment Manager", "AP_INVOICES_ALL", "AP_PAYMENT_SCHEDULES_ALL"],
+    "fusion_terms": ["IDR (Intelligent Document Recognition)", "Invoice Imaging", "Self-Service Procurement integration", "Payables Dashboard"],
+    "depth_markers": ["Subledger Accounting (SLA) customization", "Withholding Tax configuration", "Payment Process Profiles (PPP)", "Invoice Tolerances", "2-way/3-way/4-way matching"],
+    "junior_markers": ["Invoice Entry", "Invoice Validation", "Processing payments", "Supplier maintenance"],
+    "senior_markers": ["Disbursement system architecture", "Complex Payment Method setups", "Global withholding configuration", "Supplier Portal security"]
+  },
+  "Receivables": {
+    "ebs_terms": ["AutoInvoice", "AR Transaction Workbench", "RA_CUSTOMER_TRX_ALL", "AR_PAYMENT_SCHEDULES_ALL"],
+    "fusion_terms": ["Revenue Management Cloud integration", "Receivables Billing dashboard", "Smart Receipts", "Active Receivables dashboard"],
+    "depth_markers": ["AutoInvoice grouping rules", "Lockbox configuration", "Revenue Recognition schedules", "Receipt application rules", "Customer Profiles hierarchy"],
+    "junior_markers": ["Entering manual transactions", "Receipt entry", "Applying receipts", "Printing invoices"],
+    "senior_markers": ["Complex AutoInvoice interface mapping", "Advanced Revenue Recognition rules (ASC 606)", "Credit Management workflow", "Lockbox bank file customization"]
+  },
+  "Inventory": {
+    "ebs_terms": ["Item Master organization", "Subinventories", "MTL_SYSTEM_ITEMS_B", "MTL_MATERIAL_TRANSACTIONS"],
+    "fusion_terms": ["Product Information Management (PIM)", "Supply Chain Orchestration", "Cost Accounting", "Material Status Control"],
+    "depth_markers": ["Cycle counting configurations", "Inter-organization transfers", "Consigned inventory setup", "Item templates & attributes", "Min-max planning setup"],
+    "junior_markers": ["Receiving inventory", "Subinventory transfers", "Physical inventory counts", "Item creation"],
+    "senior_markers": ["Multi-organization Inventory architecture", "Cost Management structure setup", "Integration with WMS/Transportation", "Inventory Valuation accounting"]
+  },
+  "Purchasing": {
+    "ebs_terms": ["Purchase Order Workbench", "Requisitions", "PO_HEADERS_ALL", "PO_LINES_ALL"],
+    "fusion_terms": ["Self-Service Procurement", "Procurement Contracts", "Supplier Qualification Management", "Purchase Agreements"],
+    "depth_markers": ["Approval Groups & Rules", "Document Styles", "Purchasing Options", "Encumbrance Accounting", "Supplier Site assignments"],
+    "junior_markers": ["Creating Purchase Orders", "Requisition approvals", "PO amendments", "Supplier entry"],
+    "senior_markers": ["BPM Approval Workflow design", "Encumbrance/Budgetary Control setups", "Procurement Contracts template setup", "Punchout catalog integrations"]
+  },
+  "Global HR": {
+    "ebs_terms": ["People Folder", "DateTrack history", "PER_ALL_PEOPLE_F", "PER_ALL_ASSIGNMENTS_F"],
+    "fusion_terms": ["HCM Experience Design Studio", "Employment Model (2-Tier/3-Tier)", "Enterprise Sandbox", "Checklists / Journeys"],
+    "depth_markers": ["Legislative Data Group (LDG) setup", "Position Management", "Action Framework", "HCM Data Loader (HDL) templates", "Autocomplete Rules"],
+    "junior_markers": ["Hiring candidates", "Updating employee details", "Terminations", "Generating standard letters"],
+    "senior_markers": ["Enterprise structures config (Legal Entities, Divisions, BUs)", "HCM Spreadsheet Data Loader (HSDL) design", "HCM Extract configuration", "Design Studio customizations"]
+  },
+  "Payroll": {
+    "ebs_terms": ["Payroll Run", "QuickPay", "PAY_PAYROLL_ACTIONS", "PAY_RUN_RESULTS"],
+    "fusion_terms": ["Payroll Flows", "Calculation Cards", "Retroactive Pay", "US/UK Simplified Payroll"],
+    "depth_markers": ["Fast Formulas (FF) design", "Balance definitions & dimensions", "Element configurations", "Costing of Payroll key flexfield", "Third-Party Payments configuration"],
+    "junior_markers": ["Running QuickPay", "Entering element entries", "Payroll processing checks", "Printing payslips"],
+    "senior_markers": ["Writing complex Fast Formulas from scratch", "Payroll Costing architecture design", "Year-End tax reporting configuration", "RetroPay and Proration setups"]
+  }
+}

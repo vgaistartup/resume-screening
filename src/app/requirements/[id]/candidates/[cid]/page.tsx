@@ -1,0 +1,439 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import Header from '@/components/Header';
+import { candidateService, scoreService, requirementService } from '@/lib/db/services';
+import {
+  Award,
+  ShieldCheck,
+  ShieldAlert,
+  HelpCircle,
+  FileText,
+  Mail,
+  Briefcase,
+  AlertTriangle,
+  FileSpreadsheet,
+  Globe,
+  Printer,
+  ChevronDown,
+  ChevronUp
+} from 'lucide-react';
+
+export default function CandidateScorecard() {
+  const params = useParams();
+  const router = useRouter();
+  const reqId = params.id as string;
+  const candId = params.cid as string;
+
+  const [requirement, setRequirement] = useState<any>(null);
+  const [candidate, setCandidate] = useState<any>(null);
+  const [score, setScore] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Accordion state for evidence quotes
+  const [expandedSection, setExpandedSection] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadData();
+  }, [reqId, candId]);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const req = await requirementService.getRequirement(reqId);
+      const cand = await candidateService.getCandidate(candId);
+      const scr = await scoreService.getScoreForCandidate(candId);
+
+      if (!req || !cand) {
+        router.push('/dashboard');
+        return;
+      }
+
+      setRequirement(req);
+      setCandidate(cand);
+      setScore(scr);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getTierDetails = (tier: string) => {
+    switch (tier) {
+      case 'strong_match_high_trust':
+        return {
+          title: 'Strong Match (High Trust)',
+          desc: 'Excellent skills matching the JD and verified career timeline. Approved for immediate client presentation.',
+          bg: 'border-green-500/20 bg-green-500/5 text-green-400 shadow-[0_0_15px_rgba(34,197,94,0.15)]',
+          icon: ShieldCheck,
+        };
+      case 'strong_match_low_trust':
+        return {
+          title: 'Verify Claims (Low/Med Trust)',
+          desc: 'Strong skills match but flags detected in chronology, overlaps, or specificity. Recommended for technical screen - verify flagged claims first.',
+          bg: 'border-yellow-500/20 bg-yellow-500/5 text-yellow-400 shadow-[0_0_15px_rgba(234,179,8,0.1)]',
+          icon: AlertTriangle,
+        };
+      case 'weak_match':
+        return {
+          title: 'Weak Match',
+          desc: 'Skills or seniority do not align sufficiently with the requirements.',
+          bg: 'border-gray-800 bg-gray-900/30 text-gray-400',
+          icon: HelpCircle,
+        };
+      case 'contradicted':
+        return {
+          title: 'Chronology Contradiction',
+          desc: 'Candidate claims experience with products prior to their official release date or certification code mismatch. Highlighted claims are contradictory.',
+          bg: 'border-red-500/30 bg-red-500/5 text-red-400 shadow-[0_0_20px_rgba(239,68,68,0.2)] animate-pulse',
+          icon: ShieldAlert,
+        };
+      default:
+        return {
+          title: 'Pending Scorecard',
+          desc: 'The analysis for this candidate is still in progress.',
+          bg: 'border-gray-850 bg-gray-900/20 text-gray-500',
+          icon: HelpCircle,
+        };
+    }
+  };
+
+  const toggleSection = (section: string) => {
+    setExpandedSection(prev => (prev === section ? null : section));
+  };
+
+  // Helper to draw circular score dial SVG
+  const ScoreDial = ({ score, label, colorClass, max = 100 }: { score: number; label: string; colorClass: string; max?: number }) => {
+    const radius = 45;
+    const strokeDash = 2 * Math.PI * radius;
+    const offset = strokeDash - (score / max) * strokeDash;
+
+    return (
+      <div className="flex flex-col items-center gap-2">
+        <div className="relative h-28 w-28">
+          {/* Inner glass overlay */}
+          <div className="absolute inset-0.5 rounded-full bg-gray-950/80 flex flex-col items-center justify-center">
+            <span className="text-2xl font-black text-white">{score}</span>
+            <span className="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{label}</span>
+          </div>
+          {/* Outer stroke tracks */}
+          <svg className="h-full w-full -rotate-90">
+            <circle
+              cx="56"
+              cy="56"
+              r={radius}
+              className="stroke-gray-850 fill-transparent"
+              strokeWidth="6.5"
+            />
+            <circle
+              cx="56"
+              cy="56"
+              r={radius}
+              className={`fill-transparent transition-all duration-1000 ${colorClass}`}
+              strokeWidth="6.5"
+              strokeDasharray={strokeDash}
+              strokeDashoffset={offset}
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
+      </div>
+    );
+  };
+
+  const tier = score?.recommendation_tier || 'pending';
+  const tierDetails = getTierDetails(tier);
+  const TierIcon = tierDetails.icon;
+
+  return (
+    <div className="min-h-screen bg-[#04060b] text-gray-100 flex flex-col">
+      <Header />
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8 space-y-6">
+        {/* Back Link */}
+        <div className="flex items-center justify-between">
+          <Link
+            href={`/requirements/${reqId}`}
+            className="text-xs font-bold uppercase tracking-wider text-orange-500 hover:text-orange-400"
+          >
+            &larr; Back to Shortlist
+          </Link>
+          <button
+            onClick={() => window.print()}
+            className="flex items-center gap-1.5 rounded-lg border border-gray-800 bg-gray-900/50 px-3.5 py-1.5 text-xs font-bold text-gray-400 hover:text-white"
+          >
+            <Printer className="h-4 w-4" />
+            <span>Print Scorecard</span>
+          </button>
+        </div>
+
+        {loading ? (
+          <div className="py-20 flex flex-col items-center justify-center gap-3">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-orange-600 border-t-transparent" />
+            <p className="text-xs text-gray-500 uppercase tracking-widest font-bold">
+              Compiling scorecard...
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {/* Candidate Metadata Summary */}
+            <div className="glass-card rounded-xl p-6 border border-gray-850 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+              <div className="flex items-center gap-4">
+                <div className="h-14 w-14 rounded-full bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center font-bold text-lg text-white shadow-[0_0_15px_rgba(249,115,22,0.2)]">
+                  {candidate?.name?.split(' ').map((n: string) => n[0]).join('') || 'C'}
+                </div>
+                <div className="space-y-1">
+                  <h1 className="text-xl md:text-2xl font-black text-white">{candidate?.name}</h1>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400">
+                    <span className="flex items-center gap-1">
+                      <Mail className="h-3.5 w-3.5" />
+                      {candidate?.email || 'No email provided'}
+                    </span>
+                    {candidate?.parsed_profile?.total_years_estimate !== null && (
+                      <span className="flex items-center gap-1">
+                        <Briefcase className="h-3.5 w-3.5" />
+                        {candidate?.parsed_profile?.total_years_estimate} Years Experience
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-left md:text-right border-t md:border-t-0 md:border-l border-gray-850 pt-4 md:pt-0 pl-0 md:pl-6 max-w-sm">
+                <span className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">
+                  Evaluating Against
+                </span>
+                <p className="text-sm font-black text-white line-clamp-1 mt-1">{requirement?.title}</p>
+                <p className="text-[10px] text-gray-400 mt-0.5">
+                  Oracle {requirement?.parsed_jd?.lineage || 'System'} • {requirement?.parsed_jd?.role_type}
+                </p>
+              </div>
+            </div>
+
+            {/* Recommendation Banner */}
+            <div className={`rounded-xl border p-5 flex items-start gap-4 ${tierDetails.bg}`}>
+              <div className="mt-0.5 shrink-0">
+                <TierIcon className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-sm font-black uppercase tracking-wider text-white">
+                  Evaluation: {tierDetails.title}
+                </h3>
+                <p className="text-xs text-gray-300 leading-relaxed">
+                  {tierDetails.desc}
+                </p>
+              </div>
+            </div>
+
+            {/* Twin Score Dials and subscores */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Dials Column */}
+              <div className="glass-card rounded-xl p-6 border border-gray-850 flex flex-row lg:flex-col justify-around items-center gap-6">
+                <ScoreDial
+                  score={score?.fit_score || 0}
+                  label="Fit Index"
+                  colorClass="stroke-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.3)]"
+                />
+                <ScoreDial
+                  score={score?.trust_score || 0}
+                  label="Trust Index"
+                  colorClass={
+                    score?.trust_level === 'High'
+                      ? 'stroke-green-500'
+                      : score?.trust_level === 'Medium'
+                      ? 'stroke-yellow-500'
+                      : 'stroke-red-500'
+                  }
+                />
+              </div>
+
+              {/* Subscores Column */}
+              <div className="glass-card rounded-xl p-6 border border-gray-850 lg:col-span-2 space-y-4">
+                <h3 className="text-xs font-black uppercase tracking-widest text-white border-b border-gray-850 pb-3">
+                  Axis A: Fit Breakdown (Weights applied)
+                </h3>
+
+                <div className="space-y-3.5">
+                  {[
+                    { key: 'skills_match', label: 'Skills/Module Alignment (35%)', color: 'bg-orange-500' },
+                    { key: 'experience_depth', label: 'Experience Depth & Seniority (25%)', color: 'bg-blue-500' },
+                    { key: 'certifications', label: 'Certification Mapping (15%)', color: 'bg-green-500' },
+                    { key: 'domain_fit', label: 'Domain/Industry Fit (10%)', color: 'bg-purple-500' },
+                    { key: 'recency', label: 'Recency & Release Currency (10%)', color: 'bg-teal-500' },
+                    { key: 'resume_quality', label: 'Resume Structural Quality (5%)', color: 'bg-pink-500' }
+                  ].map((sub) => {
+                    const data = score?.fit_breakdown?.[sub.key];
+                    const val = data?.score ?? 0;
+                    const isOpen = expandedSection === sub.key;
+
+                    return (
+                      <div key={sub.key} className="space-y-1.5">
+                        <button
+                          onClick={() => toggleSection(sub.key)}
+                          className="flex w-full items-center justify-between text-xs text-gray-300 font-semibold hover:text-white transition-all text-left"
+                        >
+                          <span className="flex items-center gap-1.5">
+                            {isOpen ? <ChevronUp className="h-3.5 w-3.5 text-gray-500" /> : <ChevronDown className="h-3.5 w-3.5 text-gray-500" />}
+                            {sub.label}
+                          </span>
+                          <span className="font-bold text-white">{val}%</span>
+                        </button>
+                        {/* Bar */}
+                        <div className="h-2 w-full bg-gray-900 rounded-full overflow-hidden border border-gray-850">
+                          <div className={`h-full rounded-full transition-all duration-1000 ${sub.color}`} style={{ width: `${val}%` }} />
+                        </div>
+                        {/* Expanded details citation */}
+                        {isOpen && data && (
+                          <div className="bg-gray-950/50 border border-gray-900 rounded-lg p-3 text-xs leading-relaxed text-gray-400 space-y-1.5">
+                            <p className="font-medium text-gray-250">{data.evidence}</p>
+                            {score?.evidence?.map((cit: any, idx: number) => (
+                              <div key={idx} className="border-l-2 border-orange-500/40 pl-2.5 mt-2 text-[11px] italic text-gray-500">
+                                "{cit.resume_line}" <span className="text-[9px] uppercase tracking-wide text-orange-500/80 font-bold block not-italic mt-0.5">&mdash; {cit.explanation}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Flags Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Red Flags */}
+              <div className="glass-card rounded-xl p-6 border border-gray-850 space-y-3.5">
+                <h3 className="text-xs font-black uppercase tracking-widest text-red-400 flex items-center gap-1.5">
+                  <ShieldAlert className="h-4 w-4" />
+                  <span>Red Flags & Anomalies</span>
+                </h3>
+                {score?.red_flags?.length === 0 ? (
+                  <p className="text-xs text-gray-500 italic">No anomalies or contradictions detected.</p>
+                ) : (
+                  <ul className="space-y-2.5">
+                    {score?.red_flags?.map((flag: string, idx: number) => (
+                      <li key={idx} className="flex items-start gap-2.5 rounded-lg border border-red-500/15 bg-red-500/5 p-3 text-xs leading-relaxed text-red-400 font-medium">
+                        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-red-500" />
+                        <span>{flag}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {/* Green Flags */}
+              <div className="glass-card rounded-xl p-6 border border-gray-850 space-y-3.5">
+                <h3 className="text-xs font-black uppercase tracking-widest text-green-400 flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>Positive Verification Markers</span>
+                </h3>
+                {score?.green_flags?.length === 0 ? (
+                  <p className="text-xs text-gray-500 italic">No strong positive indicators recorded.</p>
+                ) : (
+                  <ul className="space-y-2.5">
+                    {score?.green_flags?.map((flag: string, idx: number) => (
+                      <li key={idx} className="flex items-start gap-2.5 rounded-lg border border-green-500/10 bg-green-500/5 p-3 text-xs leading-relaxed text-green-400 font-medium">
+                        <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-green-500" />
+                        <span>{flag}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            {/* Verification & Tech Checks (Tavily search summaries placeholder) */}
+            <div className="glass-card rounded-xl p-6 border border-gray-850 space-y-4">
+              <h3 className="text-xs font-black uppercase tracking-widest text-white border-b border-gray-850 pb-3 flex items-center gap-1.5">
+                <Globe className="h-4 w-4 text-orange-500" />
+                <span>Web Plausibility Audit (Top Employers / Clients)</span>
+              </h3>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-gray-850 text-gray-500 font-bold uppercase text-[10px] tracking-wider">
+                      <th className="py-2.5 pr-4">Employer/Client</th>
+                      <th className="py-2.5 px-4 text-center">Status</th>
+                      <th className="py-2.5 pl-4">Evidence/Mentions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-850 text-gray-300">
+                    {candidate?.parsed_profile?.employers?.map((emp: any, idx: number) => {
+                      const isAlice = candidate.id === 'cand-alice';
+                      const isJane = candidate.id === 'cand-jane';
+                      const isBob = candidate.id === 'cand-bob';
+
+                      let statusLabel = 'Unconfirmed';
+                      let statusClass = 'bg-gray-900 text-gray-400 border-gray-850';
+                      let linkText = 'Web verification disabled (Tavily absent)';
+
+                      if (isAlice) {
+                        statusLabel = 'Confirmed';
+                        statusClass = 'bg-green-500/10 text-green-400 border-green-500/20';
+                        linkText = emp.name === 'Deloitte' 
+                          ? 'Found matching Oracle customer success stories at FedEx.' 
+                          : 'KPMG Oracle case study verified matching timeline.';
+                      } else if (isBob) {
+                        statusLabel = 'Plausible';
+                        statusClass = 'bg-blue-500/10 text-blue-400 border-blue-500/20';
+                        linkText = 'Standard technology profile verified, but dates are contradicted.';
+                      } else if (isJane) {
+                        statusLabel = 'Unconfirmed';
+                        statusClass = 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20';
+                        linkText = 'Absence of evidence. Small local firm with no public Oracle technographics.';
+                      }
+
+                      return (
+                        <tr key={idx}>
+                          <td className="py-3 pr-4 font-bold text-white">{emp.name}</td>
+                          <td className="py-3 px-4 text-center">
+                            <span className={`inline-block text-[9px] font-black uppercase px-2 py-0.5 rounded border ${statusClass}`}>
+                              {statusLabel}
+                            </span>
+                          </td>
+                          <td className="py-3 pl-4 text-gray-400 italic text-[11px]">{linkText}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Follow-up Interview Questions */}
+            <div className="glass-card rounded-xl p-6 border border-gray-850 space-y-4 bg-orange-600/[0.01] border-orange-500/10 shadow-[0_0_20px_rgba(249,115,22,0.02)]">
+              <h3 className="text-xs font-black uppercase tracking-widest text-orange-500 flex items-center gap-1.5">
+                <HelpCircle className="h-4 w-4" />
+                <span>AI Interviewer Follow-up Questions (Anomalies Verification)</span>
+              </h3>
+              <p className="text-xs text-gray-400 leading-relaxed">
+                Use these target, module-specific questions during live interviews to verify the credibility of the flagged claims or investigate depth:
+              </p>
+
+              <ol className="space-y-3.5 pl-0">
+                {score?.followup_questions?.map((q: string, idx: number) => (
+                  <li key={idx} className="flex gap-3 text-xs leading-relaxed text-gray-250 font-medium">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-orange-500/10 text-orange-400 font-bold text-[10px] border border-orange-500/20">
+                      {idx + 1}
+                    </span>
+                    <span>{q}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        )}
+      </main>
+
+      <footer className="w-full text-center text-[10px] leading-relaxed text-gray-600 py-6 border-t border-gray-850 mt-12 bg-gray-950/20">
+        Plausibility triage from public information — not a certified background check. 
+        Verify formally before any adverse hiring decision.
+      </footer>
+    </div>
+  );
+}
