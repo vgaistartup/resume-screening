@@ -1,0 +1,68 @@
+{
+  "_comment": "Oracle certification exam stem -> module map. Year suffixes (-24/-25/-26) rotate annually; match on the 4-digit stem only. A resume pairing a stem with the WRONG module is a strong copy-paste/padding red flag. Reconfirm stems periodically at education.oracle.com.",
+  "financials": {
+    "1Z0-1054": "Fusion Financials — General Ledger",
+    "1Z0-1055": "Fusion Payables and Expenses",
+    "1Z0-1056": "Fusion Receivables and Collections",
+    "1Z0-1060": "Fusion Accounting Hub"
+  },
+  "hcm": {
+    "1Z0-1046": "Fusion Global Human Resources (Core HR)",
+    "1Z0-1047": "Fusion Absence Management",
+    "1Z0-1048": "Fusion Time and Labor (OTL)",
+    "1Z0-1049": "Fusion Compensation",
+    "1Z0-1050": "Fusion Payroll",
+    "1Z0-1051": "Fusion Learning (NOT Benefits — common resume error)",
+    "1Z0-1052": "Fusion Talent Management",
+    "1Z0-1053": "Fusion Benefits",
+    "1Z0-1069": "Oracle Recruiting Cloud (ORC)"
+  },
+  "scm": {
+    "1Z0-1065": "Fusion Procurement",
+    "1Z0-1066": "Fusion Planning (Supply Chain Planning)",
+    "1Z0-1073": "Fusion Inventory Management",
+    "1Z0-1074": "Fusion Cost Management",
+    "1Z0-1075": "Fusion Manufacturing",
+    "1Z0-1045": "Warehouse Management (WMS)",
+    "1Z0-1079": "Transportation and Global Trade Management (OTM/GTM)",
+    "_unverified_stems_note": "Order Management and Advanced Pricing cert stems were not independently confirmed during research — treat a candidate's cited stem as informational, cross-check the module name they claim against the actual FSM/product name they describe, and reconfirm the exact stem at education.oracle.com before treating any mismatch as a hard red flag for these two specifically."
+  },
+  "ppm": {
+    "1Z0-1057": "Fusion Project Management (PPM)"
+  },
+  "epm": {
+    "1Z0-1080": "EPM Planning (EPBCS/PBCS)",
+    "1Z0-1081": "Financial Consolidation and Close (FCCS)",
+    "1Z0-1082": "Profitability and Cost Management (PCMCS)",
+    "1Z0-1086": "Enterprise Data Management (EDMCS)",
+    "1Z0-1087": "Account Reconciliation (ARCS)"
+  },
+  "technology": {
+    "1Z0-1085": "OCI Foundations Associate",
+    "1Z0-1072": "OCI Architect Associate",
+    "1Z0-997": "OCI Architect Professional",
+    "1Z0-1042": "Oracle Integration Cloud (OIC) Application Integration",
+    "1Z0-1122": "OCI AI Foundations"
+  },
+  "cx": {
+    "1Z0-1161": "CX Foundations Associate (see references/cx-and-platform.md — Sales/Service Cloud, CPQ)"
+  },
+  "foundations_associate_entry_tier": {
+    "1Z0-1160": "ERP Foundations Associate (entry-level, MCQ)",
+    "1Z0-1161": "CX Foundations Associate",
+    "1Z0-1162": "HCM Foundations Associate",
+    "1Z0-1163": "SCM Foundations Associate",
+    "1Z0-1157": "Agentic AI Foundations"
+  },
+  "legacy_ebs_examples": {
+    "1Z0-215": "EBS R12 Payables (legacy)",
+    "1Z0-216": "EBS R12 General Ledger (legacy)",
+    "_note": "Legacy EBS certs appear on senior resumes; they are valid history but not current-generation credentials."
+  },
+  "_screening_rules": [
+    "Wrong stem-module pairing = red flag (copy-paste padding tell).",
+    "Foundations Associate tier < Implementation Professional tier in scoring weight.",
+    "Delta exams appear as 1D0-XXXX-YY-D.",
+    "A cert claim alone without module evidence in projects = weak signal (cert-only profile)."
+  ]
+}

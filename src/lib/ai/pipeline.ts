@@ -46,6 +46,25 @@ function loadRoutedKnowledge(pillars: string[]): string {
     console.error('Failed to load screening-playbook.md', e);
   }
 
+  // Always load general reference files
+  const generalRefs = [
+    'career-benchmarks.md',
+    'fraud-detection.md',
+    'history-context.md',
+    'technical-architecture.md'
+  ];
+  generalRefs.forEach(ref => {
+    try {
+      const refPath = path.join(process.cwd(), 'knowledge', ref);
+      if (fs.existsSync(refPath)) {
+        content += `=== REFERENCE: ${ref.replace('.md', '').toUpperCase()} ===\n`;
+        content += fs.readFileSync(refPath, 'utf-8') + '\n\n';
+      }
+    } catch (e) {
+      console.error(`Failed to load general reference: ${ref}`, e);
+    }
+  });
+
   // Load pillar-specific files
   pillars.forEach(pillar => {
     const p = pillar.toLowerCase().trim();

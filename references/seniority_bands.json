@@ -1,0 +1,45 @@
+{
+  "_comment": "Experience-band benchmarks for career-velocity checks and Experience sub-scoring.",
+  "bands": [
+    {
+      "band": "0-2",
+      "label": "Associate / Fresher",
+      "expected": "Configuration, testing, documentation under supervision; 0-1 partial implementation or support role; single-module exposure; possibly 1 Foundations or 1 Implementation Professional cert.",
+      "green_flags": ["Correct terminology", "Named setup screens/tasks", "Training + cert + shadow project"],
+      "red_flags": ["Claims of leading implementations", "Architect-level language", "5+ modules claimed deep"]
+    },
+    {
+      "band": "3-5",
+      "label": "Consultant",
+      "expected": "Owns functional design (MD050/solution design docs), leads client workshops, small CEMLI/customizations, 1-3 full-cycle implementations, CRP/UAT participation, 1-2 module certs.",
+      "green_flags": ["Table/API/screen specifics", "CRP experience named", "Phase coverage stated"],
+      "red_flags": ["'Solution Architect' title", "10+ implementations claimed", "No specific deliverables named"]
+    },
+    {
+      "band": "6-10",
+      "label": "Senior Consultant / Module Lead",
+      "expected": "End-to-end module ownership, cross-module integration, 3-5+ full-cycle implementations, leads workstreams, mentors juniors, some presales/estimation.",
+      "green_flags": ["EBS-to-Fusion migration experience", "Multiple modules deep", "Client-facing lead role evidence"],
+      "red_flags": ["Support/AMS-only history claiming implementation leadership", "No go-live named"]
+    },
+    {
+      "band": "10-15",
+      "label": "Architect / Principal",
+      "expected": "Solution architecture ownership, multi-pillar design, integration architecture (OIC), RFP/presales, governance, quarterly-update strategy; 5-10+ implementations; often cross-lineage EBS+Fusion.",
+      "green_flags": ["Design artifacts named", "Architecture decision ownership", "Both lineages with migration"],
+      "red_flags": ["'Architect' title with zero design artifacts", "Single-module-only depth at this band"]
+    },
+    {
+      "band": "15-20+",
+      "label": "Chief Architect / Practice Lead / SME",
+      "expected": "Delivery methodology ownership, practice/large-team leadership, executive advisory, industry vertical specialization, multiple global rollouts, thought leadership.",
+      "green_flags": ["Program-scale work", "Global multi-country rollouts", "Vertical specialization", "Presales/RFP leadership"],
+      "red_flags": ["Generic senior language without program evidence", "Skills list identical to a 5-year profile"]
+    }
+  ],
+  "velocity_rules": [
+    "Title two or more bands above total-years band = flag + follow-up question, not auto-reject.",
+    "Full-cycle implementation count sanity: an implementation typically spans 6-18 months; claimed count should fit within total years.",
+    "Bench-cycling (many clients, ONE staffing employer) is normal consulting; many EMPLOYERS with <12-month stints is the real job-hopping flag."
+  ]
+}
