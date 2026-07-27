@@ -115,8 +115,8 @@ export default function CandidateScorecard() {
       <div className="flex flex-col items-center gap-2">
         <div className="relative h-28 w-28">
           {/* Inner glass overlay */}
-          <div className="absolute inset-0.5 rounded-full bg-gray-950/80 flex flex-col items-center justify-center">
-            <span className="text-2xl font-black text-white">{score}</span>
+          <div className="absolute inset-0.5 rounded-full bg-gray-100 flex flex-col items-center justify-center border border-gray-800">
+            <span className="text-2xl font-black text-gray-300">{score}</span>
             <span className="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{label}</span>
           </div>
           {/* Outer stroke tracks */}
@@ -149,7 +149,7 @@ export default function CandidateScorecard() {
   const TierIcon = tierDetails.icon;
 
   return (
-    <div className="min-h-screen bg-[#04060b] text-gray-100 flex flex-col">
+    <div className="min-h-screen bg-gray-950 text-gray-400 flex flex-col">
       <Header />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8 space-y-6">
@@ -157,13 +157,13 @@ export default function CandidateScorecard() {
         <div className="flex items-center justify-between">
           <Link
             href={`/requirements/${reqId}`}
-            className="text-xs font-bold uppercase tracking-wider text-orange-500 hover:text-orange-400"
+            className="text-xs font-bold uppercase tracking-wider text-orange-655 hover:text-orange-500"
           >
             &larr; Back to Shortlist
           </Link>
           <button
             onClick={() => window.print()}
-            className="flex items-center gap-1.5 rounded-lg border border-gray-800 bg-gray-900/50 px-3.5 py-1.5 text-xs font-bold text-gray-400 hover:text-white"
+            className="flex items-center gap-1.5 rounded-lg border border-gray-800 bg-gray-900/50 px-3.5 py-1.5 text-xs font-bold text-gray-400 hover:text-gray-900"
           >
             <Printer className="h-4 w-4" />
             <span>Print Scorecard</span>
@@ -180,14 +180,14 @@ export default function CandidateScorecard() {
         ) : (
           <div className="space-y-6">
             {/* Candidate Metadata Summary */}
-            <div className="glass-card rounded-xl p-6 border border-gray-850 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+            <div className="glass-card rounded-xl p-6 border border-gray-855 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
               <div className="flex items-center gap-4">
-                <div className="h-14 w-14 rounded-full bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center font-bold text-lg text-white shadow-[0_0_15px_rgba(249,115,22,0.2)]">
+                <div className="h-14 w-14 rounded-full bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center font-bold text-lg text-white shadow-[0_4px_12px_rgba(249,115,22,0.15)]">
                   {candidate?.name?.split(' ').map((n: string) => n[0]).join('') || 'C'}
                 </div>
                 <div className="space-y-1">
-                  <h1 className="text-xl md:text-2xl font-black text-white">{candidate?.name}</h1>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400">
+                  <h1 className="text-xl md:text-2xl font-black text-gray-300">{candidate?.name}</h1>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-450">
                     <span className="flex items-center gap-1">
                       <Mail className="h-3.5 w-3.5" />
                       {candidate?.email || 'No email provided'}
@@ -206,7 +206,7 @@ export default function CandidateScorecard() {
                 <span className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">
                   Evaluating Against
                 </span>
-                <p className="text-sm font-black text-white line-clamp-1 mt-1">{requirement?.title}</p>
+                <p className="text-sm font-black text-gray-300 line-clamp-1 mt-1">{requirement?.title}</p>
                 <p className="text-[10px] text-gray-400 mt-0.5">
                   Oracle {requirement?.parsed_jd?.lineage || 'System'} • {requirement?.parsed_jd?.role_type}
                 </p>
@@ -219,10 +219,10 @@ export default function CandidateScorecard() {
                 <TierIcon className="h-6 w-6" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-sm font-black uppercase tracking-wider text-white">
+                <h3 className="text-sm font-black uppercase tracking-wider text-gray-300">
                   Evaluation: {tierDetails.title}
                 </h3>
-                <p className="text-xs text-gray-300 leading-relaxed">
+                <p className="text-xs text-gray-400 leading-relaxed">
                   {tierDetails.desc}
                 </p>
               </div>
@@ -252,7 +252,7 @@ export default function CandidateScorecard() {
 
               {/* Subscores Column */}
               <div className="glass-card rounded-xl p-6 border border-gray-850 lg:col-span-2 space-y-4">
-                <h3 className="text-xs font-black uppercase tracking-widest text-white border-b border-gray-850 pb-3">
+                <h3 className="text-xs font-black uppercase tracking-widest text-gray-300 border-b border-gray-850 pb-3">
                   Axis A: Fit Breakdown (Weights applied)
                 </h3>
 
@@ -273,13 +273,13 @@ export default function CandidateScorecard() {
                       <div key={sub.key} className="space-y-1.5">
                         <button
                           onClick={() => toggleSection(sub.key)}
-                          className="flex w-full items-center justify-between text-xs text-gray-300 font-semibold hover:text-white transition-all text-left"
+                          className="flex w-full items-center justify-between text-xs text-gray-400 font-semibold hover:text-gray-900 transition-all text-left"
                         >
                           <span className="flex items-center gap-1.5">
                             {isOpen ? <ChevronUp className="h-3.5 w-3.5 text-gray-500" /> : <ChevronDown className="h-3.5 w-3.5 text-gray-500" />}
                             {sub.label}
                           </span>
-                          <span className="font-bold text-white">{val}%</span>
+                          <span className="font-bold text-gray-300">{val}%</span>
                         </button>
                         {/* Bar */}
                         <div className="h-2 w-full bg-gray-900 rounded-full overflow-hidden border border-gray-850">
@@ -288,7 +288,7 @@ export default function CandidateScorecard() {
                         {/* Expanded details citation */}
                         {isOpen && data && (
                           <div className="bg-gray-950/50 border border-gray-900 rounded-lg p-3 text-xs leading-relaxed text-gray-400 space-y-1.5">
-                            <p className="font-medium text-gray-250">{data.evidence}</p>
+                            <p className="font-medium text-gray-300">{data.evidence}</p>
                             {score?.evidence?.map((cit: any, idx: number) => (
                               <div key={idx} className="border-l-2 border-orange-500/40 pl-2.5 mt-2 text-[11px] italic text-gray-500">
                                 "{cit.resume_line}" <span className="text-[9px] uppercase tracking-wide text-orange-500/80 font-bold block not-italic mt-0.5">&mdash; {cit.explanation}</span>
@@ -348,8 +348,8 @@ export default function CandidateScorecard() {
 
             {/* Verification & Tech Checks (Tavily search summaries placeholder) */}
             <div className="glass-card rounded-xl p-6 border border-gray-850 space-y-4">
-              <h3 className="text-xs font-black uppercase tracking-widest text-white border-b border-gray-850 pb-3 flex items-center gap-1.5">
-                <Globe className="h-4 w-4 text-orange-500" />
+              <h3 className="text-xs font-black uppercase tracking-widest text-gray-300 border-b border-gray-850 pb-3 flex items-center gap-1.5">
+                <Globe className="h-4 w-4 text-orange-655" />
                 <span>Web Plausibility Audit (Top Employers / Clients)</span>
               </h3>
 
@@ -390,7 +390,7 @@ export default function CandidateScorecard() {
 
                       return (
                         <tr key={idx}>
-                          <td className="py-3 pr-4 font-bold text-white">{emp.name}</td>
+                          <td className="py-3 pr-4 font-bold text-gray-300">{emp.name}</td>
                           <td className="py-3 px-4 text-center">
                             <span className={`inline-block text-[9px] font-black uppercase px-2 py-0.5 rounded border ${statusClass}`}>
                               {statusLabel}
@@ -417,8 +417,8 @@ export default function CandidateScorecard() {
 
               <ol className="space-y-3.5 pl-0">
                 {score?.followup_questions?.map((q: string, idx: number) => (
-                  <li key={idx} className="flex gap-3 text-xs leading-relaxed text-gray-250 font-medium">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-orange-500/10 text-orange-400 font-bold text-[10px] border border-orange-500/20">
+                  <li key={idx} className="flex gap-3 text-xs leading-relaxed text-gray-300 font-medium">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-orange-500/10 text-orange-605 font-bold text-[10px] border border-orange-500/20">
                       {idx + 1}
                     </span>
                     <span>{q}</span>
@@ -430,7 +430,7 @@ export default function CandidateScorecard() {
         )}
       </main>
 
-      <footer className="w-full text-center text-[10px] leading-relaxed text-gray-600 py-6 border-t border-gray-850 mt-12 bg-gray-950/20">
+      <footer className="w-full text-center text-[10px] leading-relaxed text-gray-500 py-6 border-t border-gray-850 mt-12 bg-gray-850/50">
         Plausibility triage from public information — not a certified background check. 
         Verify formally before any adverse hiring decision.
       </footer>

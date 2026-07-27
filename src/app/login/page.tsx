@@ -32,21 +32,21 @@ export default function Login() {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#04060b] px-4 py-8">
+    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-gray-950 px-4 py-8">
       {/* Background glow effects */}
-      <div className="pointer-events-none absolute -top-40 -left-40 h-[600px] w-[600px] rounded-full bg-orange-600/10 blur-[150px]" />
-      <div className="pointer-events-none absolute -bottom-40 -right-40 h-[600px] w-[600px] rounded-full bg-amber-500/10 blur-[150px]" />
+      <div className="pointer-events-none absolute -top-40 -left-40 h-[600px] w-[600px] rounded-full bg-orange-600/5 blur-[150px]" />
+      <div className="pointer-events-none absolute -bottom-40 -right-40 h-[600px] w-[600px] rounded-full bg-amber-500/5 blur-[150px]" />
 
       {/* Main Header Logo */}
       <div className="mx-auto flex w-full max-w-md items-center justify-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-600 font-bold text-white shadow-[0_0_20px_rgba(249,115,22,0.4)]">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-600 font-bold text-white shadow-[0_4px_12px_rgba(249,115,22,0.15)]">
           <Award className="h-7 w-7" />
         </div>
         <div className="text-left">
-          <h1 className="bg-gradient-to-r from-white via-gray-100 to-orange-500 bg-clip-text text-2xl font-black tracking-tight text-transparent">
+          <h1 className="bg-gradient-to-r from-gray-900 via-gray-700 to-orange-600 bg-clip-text text-2xl font-black tracking-tight text-transparent">
             OracleScreen
           </h1>
-          <p className="text-xs font-bold uppercase tracking-widest text-orange-500/80">
+          <p className="text-xs font-bold uppercase tracking-widest text-orange-600">
             Domain-Master Oracle ERP ATS
           </p>
         </div>
@@ -56,7 +56,7 @@ export default function Login() {
       <div className="mx-auto my-auto w-full max-w-md">
         <div className="glass-card rounded-2xl p-8">
           <div className="mb-6 text-center">
-            <h2 className="text-lg font-bold text-white">Recruiter Workspace</h2>
+            <h2 className="text-lg font-bold text-gray-300">Recruiter Workspace</h2>
             <p className="text-xs text-gray-400 mt-1">
               Enter your credentials to manage Oracle candidates
             </p>
@@ -82,7 +82,7 @@ export default function Login() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-gray-800 bg-gray-900/50 py-2.5 pl-10 pr-4 text-sm text-white placeholder-gray-600 outline-none focus:border-orange-500/50 focus:ring-1 focus:ring-orange-500/30 transition-all duration-200"
+                  className="w-full rounded-lg border border-gray-800 bg-gray-900/50 py-2.5 pl-10 pr-4 text-sm text-gray-400 placeholder-gray-600 outline-none focus:border-orange-500/50 focus:ring-1 focus:ring-orange-500/30 transition-all duration-200"
                   placeholder="name@company.com"
                   required
                 />
@@ -101,7 +101,7 @@ export default function Login() {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-lg border border-gray-800 bg-gray-900/50 py-2.5 pl-10 pr-4 text-sm text-white placeholder-gray-600 outline-none focus:border-orange-500/50 focus:ring-1 focus:ring-orange-500/30 transition-all duration-200"
+                  className="w-full rounded-lg border border-gray-800 bg-gray-900/50 py-2.5 pl-10 pr-4 text-sm text-gray-400 placeholder-gray-600 outline-none focus:border-orange-500/50 focus:ring-1 focus:ring-orange-500/30 transition-all duration-200"
                   required
                 />
               </div>

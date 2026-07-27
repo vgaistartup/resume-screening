@@ -87,14 +87,14 @@ export default function Dashboard() {
   );
 
   return (
-    <div className="min-h-screen bg-[#04060b] text-gray-100 flex flex-col">
+    <div className="min-h-screen bg-gray-950 text-gray-400 flex flex-col">
       <Header />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8 space-y-8">
         {/* Title */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-gray-300">
               Oracle Recruiter Workspace
             </h1>
             <p className="text-sm text-gray-400 mt-1">
@@ -118,7 +118,7 @@ export default function Dashboard() {
               <FileText className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-white">{metrics.activeJds}</p>
+              <p className="text-2xl font-bold text-gray-300">{metrics.activeJds}</p>
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
                 Active Requirements
               </p>
@@ -131,7 +131,7 @@ export default function Dashboard() {
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-white">{metrics.screenedCandidates}</p>
+              <p className="text-2xl font-bold text-gray-300">{metrics.screenedCandidates}</p>
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
                 Candidates Screened
               </p>
@@ -144,7 +144,7 @@ export default function Dashboard() {
               <Award className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-white">{metrics.strongMatches}</p>
+              <p className="text-2xl font-bold text-gray-300">{metrics.strongMatches}</p>
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
                 Strong Matches (High Trust)
               </p>
@@ -157,7 +157,7 @@ export default function Dashboard() {
               <ShieldAlert className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-white">{metrics.contradictions}</p>
+              <p className="text-2xl font-bold text-gray-300">{metrics.contradictions}</p>
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
                 Contradictions Flagged
               </p>
@@ -168,7 +168,7 @@ export default function Dashboard() {
         {/* Requirements List Container */}
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-white">Active Requirements</h2>
+            <h2 className="text-lg font-bold text-gray-300">Active Requirements</h2>
             {/* Search Bar */}
             <div className="relative max-w-xs w-full">
               <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
@@ -179,7 +179,7 @@ export default function Dashboard() {
                 placeholder="Search requirement titles..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2 pl-9 pr-4 text-xs text-white placeholder-gray-500 outline-none focus:border-orange-500/50 transition-all duration-200"
+                className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2 pl-9 pr-4 text-xs text-gray-400 placeholder-gray-550 outline-none focus:border-orange-500/50 transition-all duration-200"
               />
             </div>
           </div>
@@ -193,8 +193,8 @@ export default function Dashboard() {
             </div>
           ) : filteredRequirements.length === 0 ? (
             <div className="glass-card rounded-xl p-12 text-center border border-dashed border-gray-850">
-              <FileText className="mx-auto h-12 w-12 text-gray-600 mb-3" />
-              <p className="text-sm font-bold text-white">No requirements found</p>
+              <FileText className="mx-auto h-12 w-12 text-gray-650 mb-3" />
+              <p className="text-sm font-bold text-gray-300">No requirements found</p>
               <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto leading-relaxed">
                 {searchQuery ? 'Try adjusting your search filters.' : 'Get started by creating a new Job Description (JD) requirement.'}
               </p>
@@ -241,12 +241,12 @@ export default function Dashboard() {
                       </div>
 
                       {/* Requirement Title */}
-                      <h3 className="text-base font-bold text-white group-hover:text-orange-400 transition-colors duration-200 line-clamp-1">
+                      <h3 className="text-base font-bold text-gray-300 group-hover:text-orange-600 transition-colors duration-200 line-clamp-1">
                         {req.title}
                       </h3>
 
                       {/* JD Description Text Snippet */}
-                      <p className="text-xs text-gray-400 mt-2 line-clamp-3 leading-relaxed">
+                      <p className="text-xs text-gray-450 mt-2 line-clamp-3 leading-relaxed">
                         {req.raw_jd_text}
                       </p>
                     </div>
@@ -256,12 +256,12 @@ export default function Dashboard() {
                       <div className="flex items-center gap-4">
                         <span className="flex items-center gap-1">
                           <Users className="h-3.5 w-3.5" />
-                          <strong className="text-gray-350">{req.candidateCount || 0}</strong> candidates
+                          <strong className="text-gray-400">{req.candidateCount || 0}</strong> candidates
                         </span>
                         {req.avgFit !== null && req.avgFit !== undefined && (
                           <span className="flex items-center gap-1">
                             <Award className="h-3.5 w-3.5 text-orange-500" />
-                            Avg Fit: <strong className="text-white">{req.avgFit}%</strong>
+                            Avg Fit: <strong className="text-gray-300">{req.avgFit}%</strong>
                           </span>
                         )}
                       </div>
@@ -279,7 +279,7 @@ export default function Dashboard() {
       </main>
 
       {/* Footer disclaimer */}
-      <footer className="w-full text-center text-[10px] leading-relaxed text-gray-600 py-6 border-t border-gray-850 mt-12 bg-gray-950/20">
+      <footer className="w-full text-center text-[10px] leading-relaxed text-gray-500 py-6 border-t border-gray-850 mt-12 bg-gray-850/50">
         Plausibility triage from public information — not a certified background check. 
         Verify formally before any adverse hiring decision.
       </footer>

@@ -86,13 +86,13 @@ export default function WorkspaceSettings() {
   };
 
   return (
-    <div className="min-h-screen bg-[#04060b] text-gray-100 flex flex-col">
+    <div className="min-h-screen bg-gray-950 text-gray-400 flex flex-col">
       <Header />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-8 space-y-8">
         {/* Title */}
         <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-gray-300">
             Workspace Settings
           </h1>
           <p className="text-sm text-gray-400 mt-1">
@@ -118,11 +118,11 @@ export default function WorkspaceSettings() {
                 <Sliders className="h-4 w-4" />
                 <span>Axis A Fit Weights</span>
               </a>
-              <a href="#models" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 hover:text-white hover:bg-gray-900/50 transition-all">
+              <a href="#models" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 hover:text-gray-900 hover:bg-gray-900/50 transition-all">
                 <Cpu className="h-4 w-4" />
                 <span>LLM Engine Models</span>
               </a>
-              <a href="#members" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 hover:text-white hover:bg-gray-900/50 transition-all">
+              <a href="#members" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 hover:text-gray-900 hover:bg-gray-900/50 transition-all">
                 <Users className="h-4 w-4" />
                 <span>Organization Recruiter Seats</span>
               </a>
@@ -134,8 +134,8 @@ export default function WorkspaceSettings() {
             {/* Panel 1: Weights Configuration */}
             <section id="weights" className="glass-card rounded-xl p-6 border border-gray-850 space-y-6">
               <div className="flex items-center gap-2 border-b border-gray-850 pb-4">
-                <Sliders className="h-5 w-5 text-orange-500" />
-                <h2 className="text-sm font-black uppercase tracking-wider text-white">Axis A Fit Score Custom Weights</h2>
+                <Sliders className="h-5 w-5 text-orange-655" />
+                <h2 className="text-sm font-black uppercase tracking-wider text-gray-300">Axis A Fit Score Custom Weights</h2>
               </div>
 
               {!isWeightValid && (
@@ -194,8 +194,8 @@ export default function WorkspaceSettings() {
             {/* Panel 2: LLM Models */}
             <section id="models" className="glass-card rounded-xl p-6 border border-gray-850 space-y-6">
               <div className="flex items-center gap-2 border-b border-gray-850 pb-4">
-                <Cpu className="h-5 w-5 text-orange-500" />
-                <h2 className="text-sm font-black uppercase tracking-wider text-white">LLM Engine Configurations</h2>
+                <Cpu className="h-5 w-5 text-orange-655" />
+                <h2 className="text-sm font-black uppercase tracking-wider text-gray-300">LLM Engine Configurations</h2>
               </div>
 
               <div className="space-y-4">
@@ -206,7 +206,7 @@ export default function WorkspaceSettings() {
                   <select
                     value={modelExtract}
                     onChange={(e) => setModelExtract(e.target.value)}
-                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-white outline-none focus:border-orange-500/50"
+                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-gray-400 outline-none focus:border-orange-500/50"
                   >
                     <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku (Fast & Efficient)</option>
                     <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
@@ -222,7 +222,7 @@ export default function WorkspaceSettings() {
                   <select
                     value={modelScore}
                     onChange={(e) => setModelScore(e.target.value)}
-                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-white outline-none focus:border-orange-500/50"
+                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-gray-400 outline-none focus:border-orange-500/50"
                   >
                     <option value="anthropic/claude-sonnet-4.5">Claude 4.5 Sonnet (Strong Reasoning)</option>
                     <option value="anthropic/claude-3-5-sonnet">Claude 3.5 Sonnet</option>
@@ -246,8 +246,8 @@ export default function WorkspaceSettings() {
             {/* Panel 3: Recruiter Seats */}
             <section id="members" className="glass-card rounded-xl p-6 border border-gray-850 space-y-6">
               <div className="flex items-center gap-2 border-b border-gray-850 pb-4">
-                <Users className="h-5 w-5 text-orange-500" />
-                <h2 className="text-sm font-black uppercase tracking-wider text-white">Organization Recruiter Seats</h2>
+                <Users className="h-5 w-5 text-orange-655" />
+                <h2 className="text-sm font-black uppercase tracking-wider text-gray-300">Organization Recruiter Seats</h2>
               </div>
 
               {/* Members Table */}
@@ -258,7 +258,7 @@ export default function WorkspaceSettings() {
                 <div className="divide-y divide-gray-850 border border-gray-850 rounded-lg overflow-hidden bg-gray-900/10">
                   {members.map((member, idx) => (
                     <div key={idx} className="flex justify-between items-center px-4 py-2.5 text-xs">
-                      <span className="font-semibold text-white">{member.email}</span>
+                      <span className="font-semibold text-gray-300">{member.email}</span>
                       <span className={`text-[9px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded border ${
                         member.role === 'admin' 
                           ? 'bg-orange-500/10 text-orange-400 border-orange-500/20'
@@ -283,13 +283,13 @@ export default function WorkspaceSettings() {
                     placeholder="email@oraclescreen.com"
                     value={newMemberEmail}
                     onChange={(e) => setNewMemberEmail(e.target.value)}
-                    className="flex-1 rounded-lg border border-gray-800 bg-gray-900/40 py-2 px-3 text-xs text-white placeholder-gray-600 outline-none focus:border-orange-500/50"
+                    className="flex-1 rounded-lg border border-gray-800 bg-gray-900/40 py-2 px-3 text-xs text-gray-400 placeholder-gray-600 outline-none focus:border-orange-500/50"
                     required
                   />
                   <select
                     value={newMemberRole}
                     onChange={(e) => setNewMemberRole(e.target.value as any)}
-                    className="rounded-lg border border-gray-800 bg-gray-900/40 py-2 px-3 text-xs text-white outline-none focus:border-orange-500/50"
+                    className="rounded-lg border border-gray-800 bg-gray-900/40 py-2 px-3 text-xs text-gray-400 outline-none focus:border-orange-500/50"
                   >
                     <option value="recruiter">Recruiter Role</option>
                     <option value="admin">Administrator Role</option>
@@ -308,7 +308,7 @@ export default function WorkspaceSettings() {
         </div>
       </main>
 
-      <footer className="w-full text-center text-[10px] leading-relaxed text-gray-600 py-6 border-t border-gray-850 mt-12 bg-gray-950/20">
+      <footer className="w-full text-center text-[10px] leading-relaxed text-gray-505 py-6 border-t border-gray-850 mt-12 bg-gray-850/50">
         Plausibility triage from public information — not a certified background check. 
         Verify formally before any adverse hiring decision.
       </footer>

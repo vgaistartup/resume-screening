@@ -490,12 +490,12 @@ export default function RequirementCandidates() {
   });
 
   return (
-    <div className="min-h-screen bg-[#04060b] text-gray-100 flex flex-col">
+    <div className="min-h-screen bg-gray-950 text-gray-400 flex flex-col">
       <Header />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8 space-y-6">
         {/* Back Link */}
-        <Link href="/dashboard" className="text-xs font-bold uppercase tracking-wider text-orange-500 hover:text-orange-400 flex items-center gap-1">
+        <Link href="/dashboard" className="text-xs font-bold uppercase tracking-wider text-orange-655 hover:text-orange-500 flex items-center gap-1">
           &larr; Back to Dashboard
         </Link>
 
@@ -521,10 +521,12 @@ export default function RequirementCandidates() {
                     </span>
                   ))}
                 </div>
-                <h1 className="text-xl md:text-2xl font-black text-white">{requirement?.title}</h1>
-                <p className="text-xs text-gray-400 leading-relaxed font-mono line-clamp-2 bg-gray-950/30 p-2.5 rounded border border-gray-900">
-                  {requirement?.raw_jd_text}
-                </p>
+                <div>
+                  <h1 className="text-xl md:text-2xl font-black text-gray-300">{requirement?.title}</h1>
+                  <p className="text-xs text-gray-450 mt-1.5 leading-relaxed bg-gray-850/50 p-3 rounded-lg border border-gray-850">
+                    {requirement?.raw_jd_text}
+                  </p>
+                </div>
               </div>
 
               {/* Stats & Actions */}
@@ -545,8 +547,7 @@ export default function RequirementCandidates() {
                 <div className="flex items-center gap-2.5 mt-auto">
                   <button
                     onClick={handleExportCsv}
-                    disabled={candidates.length === 0}
-                    className="flex items-center gap-1.5 rounded-lg border border-gray-800 bg-gray-900/40 px-3.5 py-2 text-xs font-bold text-gray-400 hover:text-white disabled:opacity-40"
+                    className="flex items-center gap-1.5 rounded-lg border border-gray-800 bg-gray-900/40 px-3.5 py-2 text-xs font-bold text-gray-400 hover:text-gray-900 disabled:opacity-40"
                   >
                     <Download className="h-4 w-4" />
                     <span>CSV Export</span>
@@ -592,8 +593,8 @@ export default function RequirementCandidates() {
                     onClick={() => setUploadType('file')}
                     className={`text-xs px-3 py-1.5 rounded-lg font-bold transition-all ${
                       uploadType === 'file'
-                        ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-orange-600/10 text-orange-500 border border-orange-500/20'
+                        : 'text-gray-500 hover:text-gray-300'
                     }`}
                   >
                     Upload Resume File
@@ -603,8 +604,8 @@ export default function RequirementCandidates() {
                     onClick={() => setUploadType('text')}
                     className={`text-xs px-3 py-1.5 rounded-lg font-bold transition-all ${
                       uploadType === 'text'
-                        ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-orange-600/10 text-orange-500 border border-orange-500/20'
+                        : 'text-gray-500 hover:text-gray-300'
                     }`}
                   >
                     Paste Resume Text
@@ -643,7 +644,7 @@ export default function RequirementCandidates() {
                             Selected Files ({files.length})
                           </label>
                           {files.map((f, idx) => (
-                            <div key={idx} className="flex items-center justify-between bg-gray-900/60 border border-gray-850 rounded-lg px-3 py-1.5 text-xs text-white">
+                            <div key={idx} className="flex items-center justify-between bg-gray-900/60 border border-gray-850 rounded-lg px-3 py-1.5 text-xs text-gray-300">
                               <span className="truncate max-w-[80%]">{f.name}</span>
                               <button
                                 type="button"
@@ -670,7 +671,7 @@ export default function RequirementCandidates() {
                           value={pasteName}
                           onChange={(e) => setPasteName(e.target.value)}
                           placeholder="e.g. John Doe"
-                          className="w-full rounded-lg border border-gray-800 bg-gray-900/50 py-2 px-3 text-xs text-white placeholder-gray-600 outline-none focus:border-orange-500/50"
+                          className="w-full rounded-lg border border-gray-800 bg-gray-900/50 py-2 px-3 text-xs text-gray-300 placeholder-gray-600 outline-none focus:border-orange-500/50"
                           required
                         />
                       </div>
@@ -684,7 +685,7 @@ export default function RequirementCandidates() {
                           value={pasteEmail}
                           onChange={(e) => setPasteEmail(e.target.value)}
                           placeholder="e.g. john.doe@email.com"
-                          className="w-full rounded-lg border border-gray-800 bg-gray-900/50 py-2 px-3 text-xs text-white placeholder-gray-600 outline-none focus:border-orange-500/50"
+                          className="w-full rounded-lg border border-gray-800 bg-gray-900/50 py-2 px-3 text-xs text-gray-300 placeholder-gray-600 outline-none focus:border-orange-500/50"
                         />
                       </div>
                     </div>
@@ -698,7 +699,7 @@ export default function RequirementCandidates() {
                         onChange={(e) => setPasteResumeText(e.target.value)}
                         placeholder="Paste the raw extracted text of the resume here. Note: to trigger pre-GA warnings try adding claims like 'implemented Fusion Cloud GL in 2008'..."
                         rows={8}
-                        className="w-full rounded-lg border border-gray-800 bg-gray-900/50 py-2 px-3 text-xs text-white placeholder-gray-600 outline-none focus:border-orange-500/50 font-mono"
+                        className="w-full rounded-lg border border-gray-800 bg-gray-900/50 py-2 px-3 text-xs text-gray-300 placeholder-gray-600 outline-none focus:border-orange-500/50 font-mono"
                         required
                       />
                     </div>
@@ -740,7 +741,7 @@ export default function RequirementCandidates() {
             {/* Candidates Table Card */}
             <div className="glass-card rounded-xl overflow-hidden border border-gray-850">
               <div className="px-6 py-5 border-b border-gray-850 flex items-center justify-between">
-                <h3 className="text-sm font-extrabold uppercase tracking-widest text-white">
+                <h3 className="text-sm font-extrabold uppercase tracking-widest text-gray-300">
                   Evaluated Pipeline
                 </h3>
                 <span className="text-[10px] font-bold bg-gray-800 text-gray-400 px-2 py-0.5 rounded-full border border-gray-700">
@@ -761,11 +762,11 @@ export default function RequirementCandidates() {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-gray-850 bg-gray-900/25 text-[10px] font-bold uppercase tracking-wider text-gray-500">
-                        <th className="px-6 py-3.5">Candidate</th>
+                        <th className="px-6 py-3.5">Candidate Details</th>
                         <th className="px-6 py-3.5 text-center">Fit Score</th>
                         <th className="px-6 py-3.5 text-center">Trust Level</th>
                         <th className="px-6 py-3.5">Recommendation Tier</th>
-                        <th className="px-6 py-3.5">Primary Red Flags</th>
+                        <th className="px-6 py-3.5">Critical Red Flags</th>
                         <th className="px-6 py-3.5 text-center">Actions</th>
                       </tr>
                     </thead>
@@ -809,12 +810,12 @@ export default function RequirementCandidates() {
                           <tr key={cand.id} className="hover:bg-gray-900/20 transition-all group">
                             {/* Candidate Info */}
                             <td className="px-6 py-4">
-                              <div>
-                                <p className="text-xs font-black text-white group-hover:text-orange-400 transition-colors">
-                                  {cand.name || 'Unknown'}
+                              <Link href={`/requirements/${requirementId}/candidates/${cand.id}`} className="group block">
+                                <p className="text-xs font-black text-gray-300 group-hover:text-orange-655 transition-colors">
+                                  {cand.name}
                                 </p>
                                 <p className="text-[10px] text-gray-500 mt-0.5">{cand.email || 'No email'}</p>
-                              </div>
+                              </Link>
                             </td>
 
                             {/* Fit Score Badge */}
@@ -882,7 +883,7 @@ export default function RequirementCandidates() {
                                 {score && !isProcessing ? (
                                   <Link
                                     href={`/requirements/${requirementId}/candidates/${cand.id}`}
-                                    className="flex items-center gap-0.5 rounded bg-gray-900 border border-gray-800 hover:border-orange-500/40 px-3 py-1.5 text-[10px] font-black uppercase text-gray-400 hover:text-white transition-all"
+                                    className="flex items-center gap-0.5 rounded bg-gray-900 border border-gray-800 hover:border-orange-500/40 px-3 py-1.5 text-[10px] font-black uppercase text-gray-400 hover:text-gray-900 transition-all"
                                   >
                                     <span>Scorecard</span>
                                     <ChevronRight className="h-3 w-3" />

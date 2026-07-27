@@ -140,13 +140,13 @@ export default function NewRequirement() {
   };
 
   return (
-    <div className="min-h-screen bg-[#04060b] text-gray-100 flex flex-col">
+    <div className="min-h-screen bg-gray-950 text-gray-400 flex flex-col">
       <Header />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-8 space-y-6">
         {/* Title */}
         <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-gray-300">
             Create Job Requirement
           </h1>
           <p className="text-sm text-gray-400 mt-1">
@@ -173,7 +173,7 @@ export default function NewRequirement() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Senior Oracle Fusion GL Consultant"
-                className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-4 text-sm text-white placeholder-gray-600 outline-none focus:border-orange-500/50 focus:ring-1 focus:ring-orange-500/20 transition-all"
+                className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-4 text-sm text-gray-400 placeholder-gray-600 outline-none focus:border-orange-500/50 focus:ring-1 focus:ring-orange-500/20 transition-all"
                 required
               />
             </div>
@@ -187,7 +187,7 @@ export default function NewRequirement() {
                 onChange={(e) => setJdText(e.target.value)}
                 placeholder="Paste the raw requirements, required Oracle modules, years of experience, or responsibilities here..."
                 rows={10}
-                className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-3 px-4 text-sm text-white placeholder-gray-600 outline-none focus:border-orange-500/50 focus:ring-1 focus:ring-orange-500/20 transition-all font-mono text-xs leading-relaxed"
+                className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-3 px-4 text-sm text-gray-400 placeholder-gray-600 outline-none focus:border-orange-500/50 focus:ring-1 focus:ring-orange-500/20 transition-all font-mono text-xs leading-relaxed"
                 required
               />
             </div>
@@ -217,8 +217,8 @@ export default function NewRequirement() {
           <div className="space-y-6">
             <div className="glass-card rounded-xl p-6 space-y-6">
               <div className="flex items-center gap-2 border-b border-gray-800 pb-4">
-                <Edit3 className="h-5 w-5 text-orange-500" />
-                <h2 className="text-base font-bold text-white">Refine AI Analysis</h2>
+                <Edit3 className="h-5 w-5 text-orange-655" />
+                <h2 className="text-base font-bold text-gray-300">Refine AI Analysis</h2>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -230,7 +230,7 @@ export default function NewRequirement() {
                   <select
                     value={parsedJd.lineage}
                     onChange={(e) => setParsedJd({ ...parsedJd, lineage: e.target.value as any })}
-                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-white outline-none focus:border-orange-500/50"
+                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-gray-400 outline-none focus:border-orange-500/50"
                   >
                     <option value="fusion">Fusion Cloud (SaaS)</option>
                     <option value="ebs">E-Business Suite (On-Premises)</option>
@@ -247,7 +247,7 @@ export default function NewRequirement() {
                   <select
                     value={parsedJd.role_type}
                     onChange={(e) => setParsedJd({ ...parsedJd, role_type: e.target.value as any })}
-                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-white outline-none focus:border-orange-500/50"
+                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-gray-400 outline-none focus:border-orange-500/50"
                   >
                     <option value="functional">Functional Consultant</option>
                     <option value="technical">Technical Developer</option>
@@ -266,7 +266,7 @@ export default function NewRequirement() {
                     type="number"
                     value={parsedJd.min_years || 0}
                     onChange={(e) => setParsedJd({ ...parsedJd, min_years: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-white outline-none focus:border-orange-500/50"
+                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-gray-400 outline-none focus:border-orange-500/50"
                   />
                 </div>
 
@@ -280,7 +280,7 @@ export default function NewRequirement() {
                     value={parsedJd.required_certs.join(', ')}
                     onChange={(e) => setParsedJd({ ...parsedJd, required_certs: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
                     placeholder="e.g. 1Z0-1054, 1Z0-1055"
-                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-white outline-none focus:border-orange-500/50 font-mono"
+                    className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-gray-400 outline-none focus:border-orange-500/50 font-mono"
                   />
                 </div>
               </div>
@@ -304,8 +304,8 @@ export default function NewRequirement() {
                         }}
                         className={`text-xs px-3.5 py-1.5 rounded-full font-bold uppercase tracking-wider border transition-all ${
                           active
-                            ? 'bg-orange-500/10 text-orange-400 border-orange-500/30'
-                            : 'bg-gray-900/40 text-gray-400 border-gray-800 hover:text-gray-200'
+                            ? 'bg-orange-600/10 text-orange-600 border-orange-500/30'
+                            : 'bg-gray-900/40 text-gray-405 border-gray-800 hover:text-gray-900'
                         }`}
                       >
                         {p}
@@ -325,7 +325,7 @@ export default function NewRequirement() {
                   value={parsedJd.must_haves.join(', ')}
                   onChange={(e) => setParsedJd({ ...parsedJd, must_haves: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
                   placeholder="e.g. SLA configuration, OIC, General Ledger"
-                  className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-white outline-none focus:border-orange-500/50"
+                  className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-gray-400 outline-none focus:border-orange-500/50"
                 />
               </div>
 
@@ -338,7 +338,7 @@ export default function NewRequirement() {
                   type="text"
                   value={parsedJd.nice_to_haves.join(', ')}
                   onChange={(e) => setParsedJd({ ...parsedJd, nice_to_haves: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
-                  className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-white outline-none focus:border-orange-500/50"
+                  className="w-full rounded-lg border border-gray-800 bg-gray-900/40 py-2.5 px-3 text-xs text-gray-400 outline-none focus:border-orange-500/50"
                 />
               </div>
             </div>
@@ -363,7 +363,7 @@ export default function NewRequirement() {
         )}
       </main>
 
-      <footer className="w-full text-center text-[10px] leading-relaxed text-gray-600 py-6 border-t border-gray-850 mt-12 bg-gray-950/20">
+      <footer className="w-full text-center text-[10px] leading-relaxed text-gray-500 py-6 border-t border-gray-850 mt-12 bg-gray-850/50">
         Plausibility triage from public information — not a certified background check. 
         Verify formally before any adverse hiring decision.
       </footer>

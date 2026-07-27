@@ -30,14 +30,14 @@ export default function Header() {
       <div className="mx-auto flex max-w-7xl items-center justify-between">
         {/* Logo */}
         <Link href="/dashboard" className="flex items-center gap-3 group">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-600 font-bold text-white transition-all duration-300 group-hover:scale-105 group-hover:bg-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.3)]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-600 font-bold text-white transition-all duration-300 group-hover:scale-105 group-hover:bg-orange-500 shadow-[0_4px_12px_rgba(249,115,22,0.15)]">
             <Award className="h-6 w-6" />
           </div>
           <div>
-            <span className="bg-gradient-to-r from-white via-gray-200 to-orange-500 bg-clip-text text-xl font-bold tracking-tight text-transparent">
+            <span className="bg-gradient-to-r from-gray-900 via-gray-700 to-orange-600 bg-clip-text text-xl font-bold tracking-tight text-transparent">
               OracleScreen
             </span>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-orange-500/80">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-orange-600">
               Domain-Master ATS
             </p>
           </div>
@@ -54,8 +54,8 @@ export default function Header() {
                 href={item.href}
                 className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${
                   isActive
-                    ? 'bg-orange-500/10 text-orange-500 border border-orange-500/20'
-                    : 'text-gray-400 hover:bg-gray-800/40 hover:text-white border border-transparent'
+                    ? 'bg-orange-600/10 text-orange-600 border border-orange-500/20'
+                    : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900 border border-transparent'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -69,8 +69,8 @@ export default function Header() {
         <div className="flex items-center gap-4">
           {user && (
             <div className="hidden lg:block text-right">
-              <p className="text-xs font-medium text-white">{user.email}</p>
-              <p className="text-[9px] uppercase tracking-wider text-orange-500 font-bold">
+              <p className="text-xs font-semibold text-gray-300">{user.email}</p>
+              <p className="text-[9px] uppercase tracking-wider text-orange-600 font-bold">
                 Oracle Specialist
               </p>
             </div>
@@ -78,7 +78,7 @@ export default function Header() {
 
           <button
             onClick={handleLogout}
-            className="flex items-center justify-center gap-2 rounded-lg border border-gray-800 bg-gray-900/50 p-2.5 text-gray-400 hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400 transition-all duration-200"
+            className="flex items-center justify-center gap-2 rounded-lg border border-gray-800 bg-gray-900/50 p-2.5 text-gray-400 hover:border-red-500/20 hover:bg-red-50 hover:text-red-500 transition-all duration-200"
             title="Log Out"
           >
             <LogOut className="h-4 w-4" />
