@@ -33,7 +33,7 @@ export default function RequirementCandidates() {
   const [pasteName, setPasteName] = useState('');
   const [pasteEmail, setPasteEmail] = useState('');
   const [pasteResumeText, setPasteResumeText] = useState('');
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [uploadType, setUploadType] = useState<'file' | 'text'>('file');
   const [uploading, setUploading] = useState(false);
   const [showPasteForm, setShowPasteForm] = useState(false);
@@ -296,8 +296,8 @@ export default function RequirementCandidates() {
         return;
       }
     } else {
-      if (!file) {
-        setMessage({ text: 'Please select a resume file (PDF, DOCX, or Image).', type: 'error' });
+      if (files.length === 0) {
+        setMessage({ text: 'Please select at least one resume file.', type: 'error' });
         return;
       }
     }
@@ -335,64 +335,81 @@ export default function RequirementCandidates() {
         setPasteResumeText('');
         setShowPasteForm(false);
       } else {
-        if (!file) return;
-        const uploadedFile = file;
+        // Sequential bulk upload and screening loop
+        let successCount = 0;
+        let failureCount = 0;
 
-        // Multipart Upload Flow
-        const formData = new FormData();
-        formData.append('file', uploadedFile);
-        formData.append('requirementId', requirementId);
-        formData.append('name', pasteName);
-        formData.append('email', pasteEmail);
+        for (let i = 0; i < files.length; i++) {
+          const uploadedFile = files[i];
 
-        const res = await fetch('/api/candidate/upload', {
-          method: 'POST',
-          body: formData,
-        });
+          try {
+            // Multipart Upload Flow
+            const formData = new FormData();
+            formData.append('file', uploadedFile);
+            formData.append('requirementId', requirementId);
+            formData.append('name', ''); // let parser extract candidate name
+            formData.append('email', ''); // let parser extract email
 
-        const data = await res.json();
+            const res = await fetch('/api/candidate/upload', {
+              method: 'POST',
+              body: formData,
+            });
 
-        if (!res.ok) {
-          if (isMockMode && data.error === 'NEEDS_OCR') {
-            const cand = await candidateService.createCandidate(
-              requirementId,
-              pasteName || uploadedFile.name.split('.')[0],
-              pasteEmail,
-              ''
-            );
-            await candidateService.updateCandidateStatus(cand.id, 'error', 'Needs OCR (Scanned document or image)');
-            refreshCandidates(requirementId);
-            setMessage({ text: 'Scanned file or image requires OCR. Candidate flagged with error.', type: 'error' });
-            setFile(null);
-            setPasteName('');
-            setPasteEmail('');
-            setShowPasteForm(false);
-            return;
+            const data = await res.json();
+
+            if (!res.ok) {
+              if (isMockMode && data.error === 'NEEDS_OCR') {
+                const cand = await candidateService.createCandidate(
+                  requirementId,
+                  uploadedFile.name.split('.')[0],
+                  '',
+                  ''
+                );
+                await candidateService.updateCandidateStatus(cand.id, 'error', 'Needs OCR (Scanned document or image)');
+                await refreshCandidates(requirementId);
+                failureCount++;
+                continue;
+              }
+              throw new Error(data.error || 'Upload failed');
+            }
+
+            if (data.isMock) {
+              // Mock mode local storage simulation
+              const cand = await candidateService.createCandidate(
+                requirementId,
+                data.name || uploadedFile.name.split('.')[0],
+                data.email || '',
+                data.text
+              );
+              await refreshCandidates(requirementId);
+              // Run simulation on client (non-blocking)
+              runMockScreeningSimulation(cand.id, data.text);
+            } else {
+              // Real mode candidate created
+              await refreshCandidates(requirementId);
+              startPolling(data.candidate.id);
+            }
+            
+            successCount++;
+          } catch (err: any) {
+            console.error(`Failed to process file ${uploadedFile.name}:`, err);
+            failureCount++;
           }
-          throw new Error(data.error || 'Upload failed');
         }
 
-        if (data.isMock) {
-          // Mock mode local storage simulation
-          const cand = await candidateService.createCandidate(
-            requirementId,
-            data.name,
-            data.email,
-            data.text
-          );
-          await refreshCandidates(requirementId);
-          runMockScreeningSimulation(cand.id, data.text);
-          setMessage({ text: `File uploaded successfully. Screening candidate ${data.name}...`, type: 'success' });
+        if (failureCount > 0) {
+          setMessage({ 
+            text: `Processed ${files.length} files: ${successCount} successfully queued, ${failureCount} failed. Check errors in the pipeline.`, 
+            type: successCount > 0 ? 'success' : 'error' 
+          });
         } else {
-          // Real mode candidate created
-          await refreshCandidates(requirementId);
-          startPolling(data.candidate.id);
-          setMessage({ text: `File uploaded successfully. Screening candidate ${data.candidate.name}...`, type: 'success' });
+          setMessage({ 
+            text: `Successfully queued ${successCount} candidates for screening!`, 
+            type: 'success' 
+          });
         }
 
-        setFile(null);
-        setPasteName('');
-        setPasteEmail('');
+        setFiles([]);
         setShowPasteForm(false);
       }
     } catch (err: any) {
@@ -596,53 +613,49 @@ export default function RequirementCandidates() {
 
                 {uploadType === 'file' ? (
                   <div className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">
-                          Candidate Name (Optional)
-                        </label>
-                        <input
-                          type="text"
-                          value={pasteName}
-                          onChange={(e) => setPasteName(e.target.value)}
-                          placeholder="Default is filename"
-                          className="w-full rounded-lg border border-gray-850 bg-gray-900/50 py-2 px-3 text-xs text-white placeholder-gray-600 outline-none focus:border-orange-500/50"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">
-                          Contact Email (Optional)
-                        </label>
-                        <input
-                          type="email"
-                          value={pasteEmail}
-                          onChange={(e) => setPasteEmail(e.target.value)}
-                          placeholder="e.g. john.doe@email.com"
-                          className="w-full rounded-lg border border-gray-850 bg-gray-900/50 py-2 px-3 text-xs text-white placeholder-gray-650 outline-none focus:border-orange-500/50"
-                        />
-                      </div>
-                    </div>
-
                     <div>
                       <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">
-                        Select Resume File (PDF, DOCX, or Image)
+                        Select Resume Files (PDF, DOCX, or Image)
                       </label>
                       <div className="relative border border-dashed border-gray-850 hover:border-orange-500/30 rounded-lg p-6 bg-gray-950/20 text-center flex flex-col items-center justify-center gap-2 cursor-pointer transition-all duration-300">
                         <input
                           type="file"
+                          multiple
                           accept=".pdf,.docx,.doc,.jpg,.jpeg,.png"
-                          onChange={(e) => setFile(e.target.files?.[0] || null)}
+                          onChange={(e) => {
+                            const selectedFiles = Array.from(e.target.files || []);
+                            setFiles(prev => [...prev, ...selectedFiles]);
+                          }}
                           className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                         />
                         <UploadCloud className="h-8 w-8 text-gray-650" />
                         <span className="text-xs font-bold text-gray-300">
-                          {file ? file.name : 'Drag and drop or click to choose file'}
+                          Drag and drop or click to choose files
                         </span>
                         <span className="text-[10px] text-gray-600">
-                          Supports PDF, DOCX, Word, or Images (triggers OCR warning)
+                          Supports multiple PDFs, DOCX, Word, or Images
                         </span>
                       </div>
+
+                      {files.length > 0 && (
+                        <div className="mt-3 space-y-2 max-h-40 overflow-y-auto">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                            Selected Files ({files.length})
+                          </label>
+                          {files.map((f, idx) => (
+                            <div key={idx} className="flex items-center justify-between bg-gray-900/60 border border-gray-850 rounded-lg px-3 py-1.5 text-xs text-white">
+                              <span className="truncate max-w-[80%]">{f.name}</span>
+                              <button
+                                type="button"
+                                onClick={() => setFiles(prev => prev.filter((_, i) => i !== idx))}
+                                className="text-red-500 hover:text-red-400 font-extrabold text-[10px] uppercase tracking-wider px-2"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -697,7 +710,7 @@ export default function RequirementCandidates() {
                     type="button"
                     onClick={() => {
                       setShowPasteForm(false);
-                      setFile(null);
+                      setFiles([]);
                     }}
                     className="rounded-lg border border-gray-800 bg-gray-900/20 px-4 py-2 text-xs font-bold text-gray-400 hover:bg-gray-900"
                   >
