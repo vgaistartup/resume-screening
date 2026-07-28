@@ -256,6 +256,7 @@ export default function WorkspaceSettings() {
                           <option value="anthropic/claude-sonnet-4.5">Claude 4.5 Sonnet ($3.00/M in, $15.00/M out)</option>
                           <option value="anthropic/claude-3-5-sonnet">Claude 3.5 Sonnet ($3.00/M in, $15.00/M out)</option>
                           <option value="deepseek/deepseek-r1">DeepSeek R1 ($0.55/M in, $2.19/M out) - Recommended</option>
+                          <option value="deepseek/deepseek-chat">DeepSeek V3 ($0.14/M in, $0.28/M out) - Ultra Cheap</option>
                           <option value="openai/gpt-4o">GPT-4o ($2.50/M in, $10.00/M out)</option>
                         </select>
                         <p className="text-[10px] text-gray-500 mt-1">High-reasoning model for final scorecard evaluations, flags, and citation routing.</p>
