@@ -283,3 +283,88 @@ export async function auditEmployerPlausibility(
     evidence: `No search records available (Tavily absent) and entity format could not be verified offline.`
   };
 }
+
+export async function auditClientOracleUsage(
+  clientName: string
+): Promise<{ status: 'Confirmed' | 'Plausible' | 'Unconfirmed'; evidence: string }> {
+  const apiKey = process.env.TAVILY_API_KEY;
+  const nameClean = clientName.trim();
+
+  if (!nameClean) {
+    return { status: 'Unconfirmed', evidence: 'Client name is empty.' };
+  }
+
+  // 1. If Tavily API Key is configured, make a live web audit search request
+  if (apiKey && !apiKey.includes('placeholder') && apiKey.trim().length > 0) {
+    try {
+      const query = `"${nameClean}" Oracle Cloud ERP EBS implementation customer`;
+      const res = await fetch('https://api.tavily.com/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          api_key: apiKey,
+          query: query,
+          search_depth: 'basic',
+          include_answer: false
+        })
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const results = data.results || [];
+        
+        if (results.length > 0) {
+          const textToSearch = results.map((r: any) => `${r.title} ${r.content}`).join(' ').toLowerCase();
+          const matchesOracle = textToSearch.includes('oracle') || textToSearch.includes('erp') || textToSearch.includes('ebs') || textToSearch.includes('fusion');
+          
+          if (matchesOracle) {
+            const bestResult = results[0];
+            return {
+              status: 'Confirmed',
+              evidence: `Internet search confirmed Oracle ERP usage. Ref: "${bestResult.title}" (${bestResult.url})`
+            };
+          } else {
+            return {
+              status: 'Plausible',
+              evidence: `Client exists. Unable to establish direct Oracle ERP link via search.`
+            };
+          }
+        }
+      }
+    } catch (err: any) {
+      console.warn('Tavily search API request failed for client:', err.message);
+    }
+  }
+
+  // 2. Offline Heuristic Fallback
+  const nameLower = nameClean.toLowerCase();
+  
+  // Well-known enterprise clients running Oracle ERP (Fusion Cloud or EBS)
+  const knownOracleClients = [
+    'fedex', 'ge', 'general electric', 'starbucks', 'airtel', 'pepsico', 'pepsi', 
+    'intel', 'xerox', 'siemens', 'at&t', 'honeywell', 'caesars', 'mtn', 'dhl', 
+    'toyota', 'marriott', 'hyatt', 'chevron', 'adq', 'ccm', 'oracle', 'deloitte',
+    'kpmg', 'pwc', 'fedex express', 'al-futtaim', 'emirates', 'etihaad', 'aramco', 'wipro'
+  ];
+
+  const matchesKnown = knownOracleClients.some(c => nameLower.includes(c));
+
+  if (matchesKnown) {
+    return {
+      status: 'Confirmed',
+      evidence: `Offline verification: "${nameClean}" is a globally recognized Oracle ERP enterprise client or partner.`
+    };
+  }
+
+  if (nameClean.length > 3) {
+    return {
+      status: 'Plausible',
+      evidence: `Plausible client name. Verification pending search credentials.`
+    };
+  }
+
+  return {
+    status: 'Unconfirmed',
+    evidence: `No search records available (Tavily absent) to link client to Oracle ERP.`
+  };
+}

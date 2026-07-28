@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/lib/db/serviceRole';
 import { extractTextFromBuffer } from '@/lib/parser/extractor';
-import { extractProfile, evaluateScorecard, auditEmployerPlausibility } from '@/lib/ai/pipeline';
+import { extractProfile, evaluateScorecard, auditEmployerPlausibility, auditClientOracleUsage } from '@/lib/ai/pipeline';
 import { runDeterministicChecks } from '@/lib/scoring/deterministic';
 import { createClient as createServerClient } from '@/lib/db/server';
 
@@ -90,6 +90,26 @@ export async function POST(request: Request) {
           verification_status: audit.status,
           verification_evidence: audit.evidence
         };
+      })
+    );
+
+    // Run project client Oracle ERP verification
+    profile.projects = await Promise.all(
+      (profile.projects || []).map(async (proj: any) => {
+        if (proj.client) {
+          const audit = await auditClientOracleUsage(proj.client);
+          return {
+            ...proj,
+            verification_status: audit.status,
+            verification_evidence: audit.evidence
+          };
+        } else {
+          return {
+            ...proj,
+            verification_status: 'Unconfirmed',
+            verification_evidence: 'No client specified for this project.'
+          };
+        }
       })
     );
 

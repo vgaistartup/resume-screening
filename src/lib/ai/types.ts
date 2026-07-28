@@ -46,10 +46,13 @@ export const candidateProfileSchema = z.object({
   projects: z.array(
     z.object({
       client: z.string().nullable(),
+      project_type: z.enum(['implementation', 'rollout', 'support', 'upgrade', 'integration', 'other']).optional(),
       module: z.string().nullable(),
       lineage: z.enum(['fusion', 'ebs', 'both', 'unspecified']),
       dates: z.string().nullable(),
       details: z.string(),
+      verification_status: z.enum(['Confirmed', 'Plausible', 'Unconfirmed']).optional(),
+      verification_evidence: z.string().optional(),
     })
   ),
   total_years_estimate: z.number().nullable(),
