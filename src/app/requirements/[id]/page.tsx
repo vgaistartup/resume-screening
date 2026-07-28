@@ -30,6 +30,9 @@ export default function RequirementCandidates() {
   const [requirement, setRequirement] = useState<any>(null);
   const [candidates, setCandidates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [globalPool, setGlobalPool] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState<'shortlist' | 'database'>('shortlist');
+  const [poolLoading, setPoolLoading] = useState(false);
 
   // Resume Upload State
   const [pasteName, setPasteName] = useState('');
@@ -53,6 +56,71 @@ export default function RequirementCandidates() {
       Object.values(pollingIntervals.current).forEach(clearInterval);
     };
   }, [requirementId]);
+
+  useEffect(() => {
+    if (activeTab === 'database') {
+      loadGlobalPool();
+    }
+  }, [activeTab]);
+
+  const loadGlobalPool = async () => {
+    try {
+      setPoolLoading(true);
+      const allCands = await candidateService.getAllCandidates();
+      
+      const currentEmails = new Set(candidates.map(c => c.email?.toLowerCase().trim()).filter(Boolean));
+      const currentNames = new Set(candidates.map(c => c.name?.toLowerCase().trim()).filter(Boolean));
+
+      const poolWithScoresPromises = allCands
+        .filter((c: any) => {
+          const emailMatch = c.email && currentEmails.has(c.email.toLowerCase().trim());
+          const nameMatch = c.name && currentNames.has(c.name.toLowerCase().trim());
+          return c.requirement_id !== requirementId && !emailMatch && !nameMatch;
+        })
+        .map(async (cand: any) => {
+          const score = await scoreService.getScoreForCandidate(cand.id);
+          return {
+            ...cand,
+            score
+          };
+        });
+
+      const updatedPool = await Promise.all(poolWithScoresPromises);
+      setGlobalPool(updatedPool);
+    } catch (e) {
+      console.error('Failed to load global candidate pool', e);
+    } finally {
+      setPoolLoading(false);
+    }
+  };
+
+  const handleRecommendAdd = async (sourceCand: any) => {
+    try {
+      setUploading(true);
+      setMessage(null);
+
+      const newCand = await candidateService.copyCandidateToRequirement(sourceCand.id, requirementId);
+      await refreshCandidates(requirementId);
+      setActiveTab('shortlist');
+
+      const screenRes = await candidateService.triggerScreening(newCand.id);
+      if (screenRes && screenRes.mockScreen) {
+        runMockScreeningSimulation(newCand.id, sourceCand.raw_text);
+      } else {
+        startPolling(newCand.id);
+      }
+
+      setMessage({
+        text: `Candidate ${sourceCand.name} selected from database. Re-screening pipeline active.`,
+        type: 'success'
+      });
+    } catch (e: any) {
+      console.error(e);
+      setMessage({ text: `Failed to copy candidate: ${e.message}`, type: 'error' });
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -752,169 +820,304 @@ export default function RequirementCandidates() {
               </form>
             )}
 
-            {/* Candidates Table Card */}
-            <div className="glass-card rounded-xl overflow-hidden border border-gray-850">
-              <div className="px-6 py-5 border-b border-gray-850 flex items-center justify-between">
-                <h3 className="text-sm font-extrabold uppercase tracking-widest text-gray-300">
-                  Evaluated Pipeline
-                </h3>
-                <span className="text-[10px] font-bold bg-gray-800 text-gray-400 px-2 py-0.5 rounded-full border border-gray-700">
-                  {candidates.length} Candidate{candidates.length !== 1 && 's'}
-                </span>
-              </div>
-
-              {sortedCandidates.length === 0 ? (
-                <div className="p-12 text-center">
-                  <Users className="mx-auto h-12 w-12 text-gray-700 mb-3" />
-                  <p className="text-xs font-bold text-gray-400">No candidates added yet</p>
-                  <p className="text-[10px] text-gray-600 mt-1">
-                    Paste raw resume text or mock uploads to run the screen engine pipeline.
-                  </p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-gray-850 bg-gray-900/25 text-[10px] font-bold uppercase tracking-wider text-gray-500">
-                        <th className="px-6 py-3.5">Candidate Details</th>
-                        <th className="px-6 py-3.5 text-center">Fit Score</th>
-                        <th className="px-6 py-3.5 text-center">Trust Level</th>
-                        <th className="px-6 py-3.5">Recommendation Tier</th>
-                        <th className="px-6 py-3.5">Critical Red Flags</th>
-                        <th className="px-6 py-3.5 text-center">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-850">
-                      {sortedCandidates.map((cand) => {
-                        const score = cand.score;
-                        const status = cand.status;
-                        const isProcessing = ['queued', 'parsing', 'scoring', 'verifying'].includes(status);
-                        const hasFailed = status === 'error';
-
-                        // Tier chip styling
-                        let tierLabel = 'Pending Screen';
-                        let tierClass = 'bg-gray-900/40 text-gray-500 border-gray-850';
-
-                        if (isProcessing) {
-                          tierLabel = `Screening: ${status}`;
-                          tierClass = 'bg-orange-500/10 text-orange-400 border-orange-500/20 animate-pulse';
-                        } else if (hasFailed) {
-                          tierLabel = 'Screening Error';
-                          tierClass = 'bg-red-500/10 text-red-400 border-red-500/20';
-                        } else if (score) {
-                          if (score.recommendation_tier === 'strong_match_high_trust') {
-                            tierLabel = 'Strong Match (High Trust)';
-                            tierClass = 'bg-green-500/10 text-green-400 border-green-500/20 shadow-[0_0_10px_rgba(34,197,94,0.15)]';
-                          } else if (score.recommendation_tier === 'strong_match_low_trust') {
-                            tierLabel = 'Verify Claims (Low Trust)';
-                            tierClass = 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20';
-                          } else if (score.recommendation_tier === 'weak_match') {
-                            tierLabel = 'Weak Match';
-                            tierClass = 'bg-gray-850 text-gray-400 border-gray-800';
-                          } else if (score.recommendation_tier === 'contradicted') {
-                            tierLabel = 'Contradiction Flagged';
-                            tierClass = 'bg-red-500/10 text-red-450 border-red-500/30 shadow-[0_0_12px_rgba(239,68,68,0.25)]';
-                          }
-                        }
-
-                        // Top flag extraction
-                        const topFlag = score?.red_flags?.[0] || cand.error || (isProcessing ? 'Verifying chronology...' : 'No critical flags detected.');
-
-                        return (
-                          <tr key={cand.id} className="hover:bg-gray-900/20 transition-all group">
-                            {/* Candidate Info */}
-                            <td className="px-6 py-4">
-                              <Link href={`/requirements/${requirementId}/candidates/${cand.id}`} className="group block">
-                                <p className="text-xs font-black text-gray-300 group-hover:text-orange-655 transition-colors">
-                                  {cand.name}
-                                </p>
-                                <p className="text-[10px] text-gray-500 mt-0.5">{cand.email || 'No email'}</p>
-                              </Link>
-                            </td>
-
-                            {/* Fit Score Badge */}
-                            <td className="px-6 py-4 text-center">
-                              {score ? (
-                                <span className={`inline-flex items-center justify-center h-8 w-8 rounded-lg font-bold text-xs ${
-                                  score.fit_score >= 70
-                                    ? 'bg-green-500/10 text-green-400 border border-green-500/20'
-                                    : score.fit_score >= 45
-                                    ? 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20'
-                                    : 'bg-red-500/10 text-red-400 border border-red-500/20'
-                                }`}>
-                                  {score.fit_score}
-                                </span>
-                              ) : (
-                                <span className="text-[10px] text-gray-600 font-bold uppercase">--</span>
-                              )}
-                            </td>
-
-                            {/* Trust Badge */}
-                            <td className="px-6 py-4 text-center">
-                              {score ? (
-                                <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded border ${
-                                  score.trust_level === 'High'
-                                    ? 'bg-green-500/10 text-green-400 border-green-500/20'
-                                    : score.trust_level === 'Medium'
-                                    ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
-                                    : 'bg-red-500/10 text-red-400 border-red-500/20'
-                                }`}>
-                                  {score.trust_level} ({score.trust_score}%)
-                                </span>
-                              ) : (
-                                <span className="text-[10px] text-gray-600 font-bold uppercase">--</span>
-                              )}
-                            </td>
-
-                            {/* Rec Tier Chip */}
-                            <td className="px-6 py-4">
-                              <span className={`inline-block text-[10px] font-black uppercase px-2.5 py-1 rounded-full border ${tierClass}`}>
-                                {tierLabel}
-                              </span>
-                            </td>
-
-                            {/* Red Flags summary */}
-                            <td className="px-6 py-4 max-w-xs">
-                              <p className={`text-[10px] line-clamp-1 ${
-                                score?.recommendation_tier === 'contradicted' || hasFailed
-                                  ? 'text-red-400 font-bold'
-                                  : 'text-gray-500'
-                              }`} title={topFlag}>
-                                {topFlag}
-                              </p>
-                            </td>
-
-                            {/* Action Links */}
-                            <td className="px-6 py-4 text-center">
-                              <div className="flex items-center justify-center gap-2">
-                                <button
-                                  onClick={() => handleDeleteCandidate(cand.id, cand.name)}
-                                  className="p-1.5 text-gray-500 hover:text-red-400 border border-transparent hover:border-gray-800 rounded transition-all"
-                                  title="Delete Record"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                                {score && !isProcessing ? (
-                                  <Link
-                                    href={`/requirements/${requirementId}/candidates/${cand.id}`}
-                                    className="flex items-center gap-0.5 rounded bg-gray-900 border border-gray-800 hover:border-orange-500/40 px-3 py-1.5 text-[10px] font-black uppercase text-gray-400 hover:text-gray-900 transition-all"
-                                  >
-                                    <span>Scorecard</span>
-                                    <ChevronRight className="h-3 w-3" />
-                                  </Link>
-                                ) : (
-                                  <span className="text-[10px] text-gray-600">Locked</span>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+            {/* Tab Selector Switcher */}
+            <div className="flex gap-4 border-b border-gray-850 pb-0.5">
+              <button
+                onClick={() => setActiveTab('shortlist')}
+                className={`text-xs font-bold pb-2 px-1 border-b-2 transition-all cursor-pointer ${
+                  activeTab === 'shortlist'
+                    ? 'border-orange-500 text-gray-205'
+                    : 'border-transparent text-gray-500 hover:text-gray-300'
+                }`}
+              >
+                Current Shortlist ({candidates.length})
+              </button>
+              <button
+                onClick={() => setActiveTab('database')}
+                className={`text-xs font-bold pb-2 px-1 border-b-2 transition-all cursor-pointer ${
+                  activeTab === 'database'
+                    ? 'border-orange-500 text-gray-205'
+                    : 'border-transparent text-gray-500 hover:text-gray-300'
+                }`}
+              >
+                Match Resume Database
+              </button>
             </div>
+
+            {activeTab === 'shortlist' ? (
+              /* Candidates Table Card */
+              <div className="glass-card rounded-xl overflow-hidden border border-gray-850">
+                <div className="px-6 py-5 border-b border-gray-850 flex items-center justify-between">
+                  <h3 className="text-sm font-extrabold uppercase tracking-widest text-gray-300">
+                    Evaluated Pipeline
+                  </h3>
+                  <span className="text-[10px] font-bold bg-gray-800 text-gray-400 px-2 py-0.5 rounded-full border border-gray-700">
+                    {candidates.length} Candidate{candidates.length !== 1 && 's'}
+                  </span>
+                </div>
+
+                {sortedCandidates.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <Users className="mx-auto h-12 w-12 text-gray-700 mb-3" />
+                    <p className="text-xs font-bold text-gray-400">No candidates added yet</p>
+                    <p className="text-[10px] text-gray-600 mt-1">
+                      Paste raw resume text or mock uploads to run the screen engine pipeline.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-gray-850 bg-gray-900/25 text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                          <th className="px-6 py-3.5">Candidate Details</th>
+                          <th className="px-6 py-3.5 text-center">Fit Score</th>
+                          <th className="px-6 py-3.5 text-center">Trust Level</th>
+                          <th className="px-6 py-3.5">Recommendation Tier</th>
+                          <th className="px-6 py-3.5">Critical Red Flags</th>
+                          <th className="px-6 py-3.5 text-center">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-850">
+                        {sortedCandidates.map((cand) => {
+                          const score = cand.score;
+                          const status = cand.status;
+                          const isProcessing = ['queued', 'parsing', 'scoring', 'verifying'].includes(status);
+                          const hasFailed = status === 'error';
+
+                          // Tier chip styling
+                          let tierLabel = 'Pending Screen';
+                          let tierClass = 'bg-gray-900/40 text-gray-500 border-gray-855';
+
+                          if (isProcessing) {
+                            tierLabel = `Screening: ${status}`;
+                            tierClass = 'bg-orange-500/10 text-orange-400 border-orange-500/20 animate-pulse';
+                          } else if (hasFailed) {
+                            tierLabel = 'Screening Error';
+                            tierClass = 'bg-red-500/10 text-red-400 border-red-500/20';
+                          } else if (score) {
+                            if (score.recommendation_tier === 'strong_match_high_trust') {
+                              tierLabel = 'Strong Match (High Trust)';
+                              tierClass = 'bg-green-500/10 text-green-400 border-green-500/20 shadow-[0_0_10px_rgba(34,197,94,0.15)]';
+                            } else if (score.recommendation_tier === 'strong_match_low_trust') {
+                              tierLabel = 'Verify Claims (Low Trust)';
+                              tierClass = 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20';
+                            } else if (score.recommendation_tier === 'weak_match') {
+                              tierLabel = 'Weak Match';
+                              tierClass = 'bg-gray-850 text-gray-400 border-gray-800';
+                            } else if (score.recommendation_tier === 'contradicted') {
+                              tierLabel = 'Contradiction Flagged';
+                              tierClass = 'bg-red-500/10 text-red-455 border-red-500/30 shadow-[0_0_12px_rgba(239,68,68,0.25)]';
+                            }
+                          }
+
+                          // Top flag extraction
+                          const topFlag = score?.red_flags?.[0] || cand.error || (isProcessing ? 'Verifying chronology...' : 'No critical flags detected.');
+
+                          return (
+                            <tr key={cand.id} className="hover:bg-gray-900/20 transition-all group">
+                              {/* Candidate Info */}
+                              <td className="px-6 py-4">
+                                <Link href={`/requirements/${requirementId}/candidates/${cand.id}`} className="group block">
+                                  <p className="text-xs font-black text-gray-300 group-hover:text-orange-655 transition-colors">
+                                    {cand.name}
+                                  </p>
+                                  <p className="text-[10px] text-gray-500 mt-0.5">{cand.email || 'No email'}</p>
+                                </Link>
+                              </td>
+
+                              {/* Fit Score Badge */}
+                              <td className="px-6 py-4 text-center">
+                                {score ? (
+                                  <span className={`inline-flex items-center justify-center h-8 w-8 rounded-lg font-bold text-xs ${
+                                    score.fit_score >= 70
+                                      ? 'bg-green-500/10 text-green-400 border border-green-500/20'
+                                      : score.fit_score >= 45
+                                      ? 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20'
+                                      : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                                  }`}>
+                                    {score.fit_score}
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] text-gray-600 font-bold uppercase">--</span>
+                                )}
+                              </td>
+
+                              {/* Trust Badge */}
+                              <td className="px-6 py-4 text-center">
+                                {score ? (
+                                  <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded border ${
+                                    score.trust_level === 'High'
+                                      ? 'bg-green-500/10 text-green-400 border-green-500/20'
+                                      : score.trust_level === 'Medium'
+                                      ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
+                                      : 'bg-red-500/10 text-red-400 border-red-500/20'
+                                  }`}>
+                                    {score.trust_level} ({score.trust_score}%)
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] text-gray-600 font-bold uppercase">--</span>
+                                )}
+                              </td>
+
+                              {/* Rec Tier Chip */}
+                              <td className="px-6 py-4">
+                                <span className={`inline-block text-[10px] font-black uppercase px-2.5 py-1 rounded-full border ${tierClass}`}>
+                                  {tierLabel}
+                                </span>
+                              </td>
+
+                              {/* Red Flags summary */}
+                              <td className="px-6 py-4 max-w-xs">
+                                <p className={`text-[10px] line-clamp-1 ${
+                                  score?.recommendation_tier === 'contradicted' || hasFailed
+                                    ? 'text-red-405 font-bold'
+                                    : 'text-gray-550'
+                                }`} title={topFlag}>
+                                  {topFlag}
+                                </p>
+                              </td>
+
+                              {/* Action Links */}
+                              <td className="px-6 py-4 text-center">
+                                <div className="flex items-center justify-center gap-2">
+                                  <button
+                                    onClick={() => handleDeleteCandidate(cand.id, cand.name)}
+                                    className="p-1.5 text-gray-500 hover:text-red-450 border border-transparent hover:border-gray-805 rounded transition-all cursor-pointer"
+                                    title="Delete Record"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                  {score && !isProcessing ? (
+                                    <Link
+                                      href={`/requirements/${requirementId}/candidates/${cand.id}`}
+                                      className="flex items-center gap-0.5 rounded bg-gray-900 border border-gray-800 hover:border-orange-500/40 px-3 py-1.5 text-[10px] font-black uppercase text-gray-400 hover:text-gray-900 transition-all cursor-pointer"
+                                    >
+                                      <span>Scorecard</span>
+                                      <ChevronRight className="h-3 w-3" />
+                                    </Link>
+                                  ) : (
+                                    <span className="text-[10px] text-gray-605">Locked</span>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* Talent Pool Database Recommendations Card */
+              <div className="glass-card rounded-xl overflow-hidden border border-gray-850">
+                <div className="px-6 py-5 border-b border-gray-850 flex items-center justify-between">
+                  <h3 className="text-sm font-extrabold uppercase tracking-widest text-gray-300">
+                    Database Match Recommendations
+                  </h3>
+                  <span className="text-[10px] font-bold bg-gray-800 text-gray-400 px-2 py-0.5 rounded-full border border-gray-700">
+                    {globalPool.length} Match{globalPool.length !== 1 && 'es'} Available
+                  </span>
+                </div>
+
+                {poolLoading ? (
+                  <div className="p-12 text-center flex flex-col items-center justify-center gap-2">
+                    <div className="h-6 w-6 animate-spin rounded-full border-2 border-orange-600 border-t-transparent" />
+                    <p className="text-[10px] text-gray-500 uppercase tracking-widest font-black">Calculating matching matrices...</p>
+                  </div>
+                ) : globalPool.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <Users className="mx-auto h-12 w-12 text-gray-750 mb-3" />
+                    <p className="text-xs font-bold text-gray-450">No matching resumes in database</p>
+                    <p className="text-[10px] text-gray-650 mt-1">
+                      Upload resumes in other requirements to build your global pool talent bank.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-gray-850 bg-gray-900/25 text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                          <th className="px-6 py-3.5">Candidate Details</th>
+                          <th className="px-6 py-3.5">Extracted Keypoints & Modules</th>
+                          <th className="px-6 py-3.5 text-center">Match Index</th>
+                          <th className="px-6 py-3.5 text-center">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-850">
+                        {globalPool.map((cand) => {
+                          const jdMustHaves = requirement?.parsed_jd?.must_haves || [];
+                          const candidateModules = cand.parsed_profile?.modules_claimed || [];
+                          const candidateCerts = cand.parsed_profile?.certs_claimed || [];
+                          const candText = (cand.raw_text || '').toLowerCase();
+                          
+                          const matchedTerms: string[] = [];
+                          jdMustHaves.forEach((mh: string) => {
+                            const mhLower = mh.toLowerCase().trim();
+                            const match = candidateModules.some((m: string) => m.toLowerCase().includes(mhLower)) ||
+                                          candidateCerts.some((c: string) => c.toLowerCase().includes(mhLower)) ||
+                                          candText.includes(mhLower);
+                            if (match) {
+                              matchedTerms.push(mh);
+                            }
+                          });
+
+                          const matchPct = jdMustHaves.length > 0 
+                            ? Math.round((matchedTerms.length / jdMustHaves.length) * 100) 
+                            : 50;
+
+                          let matchClass = 'bg-red-500/10 text-red-400 border border-red-500/20';
+                          if (matchPct >= 75) {
+                            matchClass = 'bg-green-500/10 text-green-400 border border-green-500/20 shadow-[0_0_8px_rgba(34,197,94,0.1)]';
+                          } else if (matchPct >= 40) {
+                            matchClass = 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20';
+                          }
+
+                          return (
+                            <tr key={cand.id} className="hover:bg-gray-900/20 transition-all">
+                              <td className="px-6 py-4">
+                                <p className="text-xs font-black text-gray-300">{cand.name || 'Pasted Resume'}</p>
+                                <p className="text-[10px] text-gray-500 mt-0.5">{cand.email || 'No email specified'}</p>
+                              </td>
+                              <td className="px-6 py-4 max-w-sm">
+                                <div className="space-y-1.5">
+                                  <div className="flex flex-wrap gap-1">
+                                    {candidateModules.slice(0, 4).map((m: string) => (
+                                      <span key={m} className="text-[8.5px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded bg-gray-900 border border-gray-850 text-gray-400">
+                                        {m}
+                                      </span>
+                                    ))}
+                                    {candidateModules.length > 4 && (
+                                      <span className="text-[8.5px] font-bold text-gray-600">+{candidateModules.length - 4} more</span>
+                                    )}
+                                  </div>
+                                  <p className="text-[9.5px] text-gray-550 italic leading-tight">
+                                    Parsed Exp: {cand.parsed_profile?.total_years_estimate !== undefined ? `${cand.parsed_profile.total_years_estimate} years` : 'Unknown'}
+                                  </p>
+                                </div>
+                              </td>
+                              <td className="px-6 py-4 text-center">
+                                <span className={`inline-flex items-center justify-center h-8 w-12 rounded-lg font-black text-xs ${matchClass}`}>
+                                  {matchPct}%
+                                </span>
+                              </td>
+                              <td className="px-6 py-4 text-center">
+                                <button
+                                  onClick={() => handleRecommendAdd(cand)}
+                                  className="rounded-lg bg-orange-600 px-3 py-1.5 text-[10px] uppercase tracking-wider font-extrabold text-white hover:bg-orange-500 transition-all cursor-pointer"
+                                >
+                                  Shortlist & Screen
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </main>

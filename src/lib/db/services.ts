@@ -502,6 +502,74 @@ export const candidateService = {
     return data;
   },
 
+  async getAllCandidates() {
+    if (isMock) {
+      const store = getMockStore();
+      return store.candidates;
+    }
+    const supabase = createBrowserClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data: member } = await supabase
+      .from('org_members')
+      .select('org_id')
+      .eq('user_id', user?.id)
+      .limit(1)
+      .single();
+
+    const { data, error } = await supabase
+      .from('candidates')
+      .select('*, scores(*)')
+      .eq('org_id', member?.org_id || '00000000-0000-0000-0000-000000000000')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data;
+  },
+
+  async copyCandidateToRequirement(sourceCandidateId: string, targetRequirementId: string) {
+    if (isMock) {
+      const store = getMockStore();
+      const src = store.candidates.find((c: any) => c.id === sourceCandidateId);
+      if (!src) throw new Error('Source candidate not found');
+      
+      const newCand = {
+        ...src,
+        id: Math.random().toString(36).substr(2, 9),
+        requirement_id: targetRequirementId,
+        status: 'queued',
+        error: null,
+        created_at: new Date().toISOString()
+      };
+      store.candidates.push(newCand);
+      saveMockStore(store);
+      return newCand;
+    }
+    
+    const supabase = createBrowserClient();
+    const { data: src, error: loadErr } = await supabase
+      .from('candidates')
+      .select('*')
+      .eq('id', sourceCandidateId)
+      .single();
+    if (loadErr) throw loadErr;
+
+    const { data, error } = await supabase
+      .from('candidates')
+      .insert({
+        org_id: src.org_id,
+        requirement_id: targetRequirementId,
+        name: src.name,
+        email: src.email,
+        phone: src.phone,
+        raw_text: src.raw_text,
+        parsed_profile: src.parsed_profile,
+        status: 'queued'
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
   async updateCandidateStatus(id: string, status: string, errorMsg: string | null = null) {
     if (isMock) {
       const store = getMockStore();
