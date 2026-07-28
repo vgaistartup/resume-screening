@@ -6,6 +6,8 @@ import { useParams, useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import { requirementService, candidateService, scoreService } from '@/lib/db/services';
 import { runDeterministicChecks } from '@/lib/scoring/deterministic';
+import gaDatesData from '../../../../references/ga_dates.json';
+import certMapData from '../../../../references/cert_map.json';
 import {
   UploadCloud,
   FileText,
@@ -212,7 +214,11 @@ export default function RequirementCandidates() {
         total_years_estimate: 8
       };
 
-      const determ = runDeterministicChecks(mockProfile);
+      const determ = runDeterministicChecks(
+        mockProfile,
+        gaDatesData as Record<string, string>,
+        certMapData as any
+      );
 
       // Create a mock scorecard based on text keywords
       const txt = resumeText.toLowerCase();

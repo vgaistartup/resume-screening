@@ -4,6 +4,8 @@ import { extractTextFromBuffer } from '@/lib/parser/extractor';
 import { extractProfile, evaluateScorecard, auditEmployerPlausibility, auditClientOracleUsage } from '@/lib/ai/pipeline';
 import { runDeterministicChecks } from '@/lib/scoring/deterministic';
 import { createClient as createServerClient } from '@/lib/db/server';
+import fs from 'fs';
+import path from 'path';
 
 export const maxDuration = 300; // Extend serverless execution limit to 5 minutes
 
@@ -122,7 +124,16 @@ export async function POST(request: Request) {
     }).eq('id', candidateId);
 
     // 5. Run Deterministic Checks (GA dates, Cert map, timelines)
-    const deterministicResult = runDeterministicChecks(profile);
+    let gaDates = {};
+    let certMap = {};
+    try {
+      const refDir = path.join(process.cwd(), 'references');
+      gaDates = JSON.parse(fs.readFileSync(path.join(refDir, 'ga_dates.json'), 'utf-8'));
+      certMap = JSON.parse(fs.readFileSync(path.join(refDir, 'cert_map.json'), 'utf-8'));
+    } catch (e) {
+      console.error('Failed to load JSON checks tables', e);
+    }
+    const deterministicResult = runDeterministicChecks(profile, gaDates, certMap);
 
     // 6. Status: verifying - (Placeholder for Phase 2 Tavily web search)
     await supabase.from('candidates').update({ status: 'verifying' }).eq('id', candidateId);

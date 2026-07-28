@@ -1,5 +1,7 @@
 import { runDeterministicChecks } from '../src/lib/scoring/deterministic';
 import { CandidateProfile } from '../src/lib/ai/types';
+import gaDates from '../references/ga_dates.json';
+import certMap from '../references/cert_map.json';
 
 // Candidate 1: Clean Senior Fusion Financials
 const candidateClean: CandidateProfile = {
@@ -62,13 +64,13 @@ const candidateFraud: CandidateProfile = {
 console.log("=== RUNNING DETERMINISTIC CHECKS ON SAMPLE RESUMES ===");
 
 console.log("\n1. Candidate Clean (Senior Fusion Financials):");
-const resultClean = runDeterministicChecks(candidateClean);
+const resultClean = runDeterministicChecks(candidateClean, gaDates as Record<string, string>, certMap);
 console.log(JSON.stringify(resultClean, null, 2));
 
 console.log("\n2. Candidate Overlap (Career Velocity & Date Overlaps):");
-const resultOverlap = runDeterministicChecks(candidateOverlap);
+const resultOverlap = runDeterministicChecks(candidateOverlap, gaDates as Record<string, string>, certMap);
 console.log(JSON.stringify(resultOverlap, null, 2));
 
 console.log("\n3. Candidate Contradiction (Pre-GA Claims & Cert Mismatch):");
-const resultFraud = runDeterministicChecks(candidateFraud);
+const resultFraud = runDeterministicChecks(candidateFraud, gaDates as Record<string, string>, certMap);
 console.log(JSON.stringify(resultFraud, null, 2));

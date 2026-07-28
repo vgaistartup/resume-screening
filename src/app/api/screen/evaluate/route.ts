@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { extractProfile, evaluateScorecard, auditEmployerPlausibility, auditClientOracleUsage } from '@/lib/ai/pipeline';
 import { runDeterministicChecks } from '@/lib/scoring/deterministic';
+import fs from 'fs';
+import path from 'path';
 
 export const maxDuration = 300; // Allow 5 minutes for AI screening execution
 
@@ -48,7 +50,16 @@ export async function POST(request: Request) {
     );
 
     // 2. Run Deterministic Checks
-    const deterministic = runDeterministicChecks(profile);
+    let gaDates = {};
+    let certMap = {};
+    try {
+      const refDir = path.join(process.cwd(), 'references');
+      gaDates = JSON.parse(fs.readFileSync(path.join(refDir, 'ga_dates.json'), 'utf-8'));
+      certMap = JSON.parse(fs.readFileSync(path.join(refDir, 'cert_map.json'), 'utf-8'));
+    } catch (e) {
+      console.error('Failed to load JSON checks tables', e);
+    }
+    const deterministic = runDeterministicChecks(profile, gaDates, certMap);
 
     // 3. Score Evaluator (Call B)
     const scorecard = await evaluateScorecard(jd, profile, deterministic);

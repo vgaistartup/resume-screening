@@ -1,21 +1,4 @@
 import { CandidateProfile } from '../ai/types';
-import fs from 'fs';
-import path from 'path';
-
-function loadJsonFile(fileName: string): any {
-  try {
-    const filePath = path.join(process.cwd(), 'references', fileName);
-    if (fs.existsSync(filePath)) {
-      return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-    }
-  } catch (e) {
-    console.error(`Failed to read JSON: ${fileName}`, e);
-  }
-  return {};
-}
-
-const gaDates = loadJsonFile('ga_dates.json') as Record<string, string>;
-const certMap = loadJsonFile('cert_map.json') as Record<string, string>;
 
 export interface DeterministicResult {
   chronology: {
@@ -32,11 +15,31 @@ export interface DeterministicResult {
   };
 }
 
-export function runDeterministicChecks(profile: CandidateProfile): DeterministicResult {
+export function runDeterministicChecks(
+  profile: CandidateProfile,
+  gaDates: Record<string, string>,
+  certMap: Record<string, any>
+): DeterministicResult {
 
   const contradictions: string[] = [];
   const certMismatches: string[] = [];
   const timelineFlags: string[] = [];
+
+  // Flatten the certMap since it is nested by pillar
+  const flatCertMap: Record<string, string> = {};
+  for (const key in certMap) {
+    if (key === '_comment') continue;
+    const value = certMap[key];
+    if (value && typeof value === 'object') {
+      for (const code in value) {
+        if (!code.startsWith('_')) {
+          flatCertMap[code] = value[code];
+        }
+      }
+    } else if (typeof value === 'string') {
+      flatCertMap[key] = value;
+    }
+  }
 
   // Helper to extract years from a date string (e.g. "Jan 2012 - Mar 2014" or "2008")
   function extractYears(dateStr: string | null): number[] {
@@ -131,7 +134,7 @@ export function runDeterministicChecks(profile: CandidateProfile): Deterministic
     const codeMatch = cert.match(/\b(1Z0-\d{3,4})\b/i);
     if (codeMatch) {
       const code = codeMatch[1].toUpperCase();
-      const mappedModule = certMap[code];
+      const mappedModule = flatCertMap[code];
       
       if (mappedModule) {
         // Verify if candidate's resume/cert claims match this module path
