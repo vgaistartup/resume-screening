@@ -16,37 +16,29 @@ import { DeterministicResult } from '../scoring/deterministic';
 function loadRoutedKnowledge(pillars: string[]): string {
   let content = '=== SYSTEM REFERENCE DOMAIN KNOWLEDGE ===\n\n';
   
-  // Always load common guidelines
+  const refDir = path.join(process.cwd(), 'references');
+
+  // 1. Load Master Reference (compass_artifact...)
   try {
-    const commonPath = path.join(process.cwd(), 'knowledge', 'pillars', 'common.md');
-    if (fs.existsSync(commonPath)) {
-      content += fs.readFileSync(commonPath, 'utf-8') + '\n\n';
+    const masterPath = path.join(refDir, 'compass_artifact_wf-cbe2ec92-c686-5d70-abd8-f5d69e89719c_text_markdown.md');
+    if (fs.existsSync(masterPath)) {
+      content += fs.readFileSync(masterPath, 'utf-8') + '\n\n';
     }
   } catch (e) {
-    console.error('Failed to load common.md', e);
+    console.error('Failed to load compass master reference', e);
   }
 
-  // Always load master reference
+  // 2. Load Playbook (oracle-resume-screening...)
   try {
-    const referencePath = path.join(process.cwd(), 'knowledge', 'oracle-master-reference.md');
-    if (fs.existsSync(referencePath)) {
-      content += fs.readFileSync(referencePath, 'utf-8') + '\n\n';
-    }
-  } catch (e) {
-    console.error('Failed to load oracle-master-reference.md', e);
-  }
-
-  // Always load playbook guidelines
-  try {
-    const playbookPath = path.join(process.cwd(), 'knowledge', 'screening-playbook.md');
+    const playbookPath = path.join(refDir, 'oracle-resume-screening-verification-scoring-playbook.md');
     if (fs.existsSync(playbookPath)) {
       content += fs.readFileSync(playbookPath, 'utf-8') + '\n\n';
     }
   } catch (e) {
-    console.error('Failed to load screening-playbook.md', e);
+    console.error('Failed to load screening playbook', e);
   }
 
-  // Always load general reference files
+  // 3. Load general reference files
   const generalRefs = [
     'career-benchmarks.md',
     'fraud-detection.md',
@@ -55,7 +47,7 @@ function loadRoutedKnowledge(pillars: string[]): string {
   ];
   generalRefs.forEach(ref => {
     try {
-      const refPath = path.join(process.cwd(), 'knowledge', ref);
+      const refPath = path.join(refDir, ref);
       if (fs.existsSync(refPath)) {
         content += `=== REFERENCE: ${ref.replace('.md', '').toUpperCase()} ===\n`;
         content += fs.readFileSync(refPath, 'utf-8') + '\n\n';
@@ -65,18 +57,29 @@ function loadRoutedKnowledge(pillars: string[]): string {
     }
   });
 
-  // Load pillar-specific files
+  // 4. Load pillar-specific files
   pillars.forEach(pillar => {
     const p = pillar.toLowerCase().trim();
     if (!p) return;
-    try {
-      const pPath = path.join(process.cwd(), 'knowledge', 'pillars', `${p}.md`);
-      if (fs.existsSync(pPath)) {
-        content += `=== PILLAR REFERENCE: ${pillar.toUpperCase()} ===\n`;
-        content += fs.readFileSync(pPath, 'utf-8') + '\n\n';
+    
+    // Map the pillar name to the corresponding reference file
+    let fileName = '';
+    if (p === 'financials') fileName = 'financials.md';
+    else if (p === 'scm') fileName = 'scm.md';
+    else if (p === 'hcm') fileName = 'hcm.md';
+    else if (p === 'ppm' || p === 'epm') fileName = 'ppm-epm.md';
+    else if (p === 'cx' || p === 'technical') fileName = 'cx-and-platform.md';
+
+    if (fileName) {
+      try {
+        const pPath = path.join(refDir, fileName);
+        if (fs.existsSync(pPath)) {
+          content += `=== PILLAR REFERENCE: ${pillar.toUpperCase()} ===\n`;
+          content += fs.readFileSync(pPath, 'utf-8') + '\n\n';
+        }
+      } catch (e) {
+        console.error(`Failed to load pillar knowledge for: ${pillar}`, e);
       }
-    } catch (e) {
-      console.error(`Failed to load pillar knowledge for: ${p}`, e);
     }
   });
 

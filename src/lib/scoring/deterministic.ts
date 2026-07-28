@@ -1,9 +1,21 @@
 import { CandidateProfile } from '../ai/types';
-import gaDatesData from '../../../knowledge/tables/ga_dates.json';
-import certMapData from '../../../knowledge/tables/cert_map.json';
+import fs from 'fs';
+import path from 'path';
 
-const gaDates = gaDatesData as Record<string, string>;
-const certMap = certMapData as Record<string, string>;
+function loadJsonFile(fileName: string): any {
+  try {
+    const filePath = path.join(process.cwd(), 'references', fileName);
+    if (fs.existsSync(filePath)) {
+      return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    }
+  } catch (e) {
+    console.error(`Failed to read JSON: ${fileName}`, e);
+  }
+  return {};
+}
+
+const gaDates = loadJsonFile('ga_dates.json') as Record<string, string>;
+const certMap = loadJsonFile('cert_map.json') as Record<string, string>;
 
 export interface DeterministicResult {
   chronology: {
