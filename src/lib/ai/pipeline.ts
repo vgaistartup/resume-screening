@@ -137,12 +137,29 @@ export async function evaluateScorecard(
   jd: ParsedJd,
   profile: CandidateProfile,
   deterministic: DeterministicResult,
-  modelOverride?: string
+  modelOverride?: string,
+  customWeights?: {
+    skills: number;
+    experience: number;
+    certs: number;
+    domain: number;
+    recency: number;
+    quality: number;
+  }
 ): Promise<Scorecard> {
   const model = modelOverride ? openrouter(modelOverride) : getScoreModel();
 
   // Load routed knowledge based on JD pillars
   const knowledgeBase = loadRoutedKnowledge(jd.pillar || []);
+
+  const w = customWeights || {
+    skills: 35,
+    experience: 25,
+    certs: 15,
+    domain: 10,
+    recency: 10,
+    quality: 5
+  };
 
   const systemInstructions = `You are a Senior Oracle ERP Solutions Architect and Lead Recruiter. Your task is to evaluate a candidate's resume profile against a Job Description (JD) and deterministic validation checks.
 You must use the embedded knowledge base (which provides Oracle history, module setups, database structures, and fraud detection rubrics) to grade the candidate.
@@ -151,12 +168,12 @@ ${knowledgeBase}
 
 CRITICAL SCORING RUBRIC:
 1. Axis A - Fit Score (0-100):
-   - Skills/Module Match (35%): Grade based on evidence of specific Oracle configuration tasks (e.g., SLA rules, Rapid Implementation sheet prep, setup steps, key tables like GL_BALANCES). Buzzwords without details receive low sub-scores.
-   - Experience Depth & Seniority (25%): Compare the profile to the seniority bands in the reference. Look for full-cycle implementations, cutover tasks, and architecture authority.
-   - Certifications (15%): Award points for correctly mapped certifications.
-   - Domain/Industry Fit (10%): Match candidate's background with JD industry.
-   - Recency (10%): Deduct points if core modules are unused for over 3-5 years. Reward Redwood/AI Agent knowledge for Fusion roles.
-   - Communication/Resume Quality (5%): Quantified outcomes and clear structural flow.
+   - Skills/Module Match (${w.skills}%): Grade based on evidence of specific Oracle configuration tasks (e.g., SLA rules, Rapid Implementation sheet prep, setup steps, key tables like GL_BALANCES). Buzzwords without details receive low sub-scores.
+   - Experience Depth & Seniority (${w.experience}%): Compare the profile to the seniority bands in the reference. Look for full-cycle implementations, cutover tasks, and architecture authority.
+   - Certifications (${w.certs}%): Award points for correctly mapped certifications.
+   - Domain/Industry Fit (${w.domain}%): Match candidate's background with JD industry.
+   - Recency (${w.recency}%): Deduct points if core modules are unused for over 3-5 years. Reward Redwood/AI Agent knowledge for Fusion roles.
+   - Communication/Resume Quality (${w.quality}%): Quantified outcomes and clear structural flow.
 
 2. Axis B - Trust Score (0-100):
    - Review the deterministic checks provided in the user input.

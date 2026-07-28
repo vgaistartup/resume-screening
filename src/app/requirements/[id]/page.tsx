@@ -161,6 +161,8 @@ export default function RequirementCandidates() {
       try {
         const customModelExtract = localStorage.getItem('os_model_extract') || undefined;
         const customModelScore = localStorage.getItem('os_model_score') || undefined;
+        const savedWeights = localStorage.getItem('os_custom_weights');
+        const customWeights = savedWeights ? JSON.parse(savedWeights) : undefined;
 
         const res = await fetch('/api/screen/evaluate', {
           method: 'POST',
@@ -169,7 +171,8 @@ export default function RequirementCandidates() {
             jd: requirement.parsed_jd,
             rawText: resumeText,
             modelExtract: customModelExtract,
-            modelScore: customModelScore
+            modelScore: customModelScore,
+            customWeights
           })
         });
 

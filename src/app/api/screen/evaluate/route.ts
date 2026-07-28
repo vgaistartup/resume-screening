@@ -8,14 +8,14 @@ export const maxDuration = 300; // Allow 5 minutes for AI screening execution
 
 export async function POST(request: Request) {
   try {
-    const { jd, rawText } = await request.json();
+    const { jd, rawText, modelExtract, modelScore, customWeights } = await request.json();
 
     if (!jd || !rawText) {
       return NextResponse.json({ error: 'jd and rawText are required' }, { status: 400 });
     }
 
     // 1. Extract Profile (Call A)
-    const profile = await extractProfile(rawText);
+    const profile = await extractProfile(rawText, modelExtract);
 
     // Run employer plausibility verification
     profile.employers = await Promise.all(
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     const deterministic = runDeterministicChecks(profile, gaDates, certMap);
 
     // 3. Score Evaluator (Call B)
-    const scorecard = await evaluateScorecard(jd, profile, deterministic);
+    const scorecard = await evaluateScorecard(jd, profile, deterministic, modelScore, customWeights);
 
     return NextResponse.json({
       success: true,
