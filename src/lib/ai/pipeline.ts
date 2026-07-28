@@ -192,7 +192,101 @@ ${JSON.stringify(deterministic, null, 2)}
     prompt: userContent,
   });
 
-  return response.object;
+  const scorecard = response.object;
+
+  // --- DETERMINISTIC SCORING RIGIDITY OVERRIDES ---
+  
+  // 1. Enforce Axis B Chronology GA Release Date Audits
+  if (!deterministic.chronology.valid) {
+    scorecard.trust_score = Math.min(scorecard.trust_score, 40);
+    scorecard.trust_level = 'Low';
+    scorecard.recommendation_tier = 'contradicted';
+    
+    deterministic.chronology.contradictions.forEach(c => {
+      if (!scorecard.red_flags.includes(c)) {
+        scorecard.red_flags.unshift(c);
+      }
+    });
+  }
+
+  // 2. Enforce Axis B Certification Mapping Audits
+  if (!deterministic.certifications.valid) {
+    scorecard.trust_score = Math.min(scorecard.trust_score, 65);
+    if (scorecard.trust_level === 'High') {
+      scorecard.trust_level = 'Medium';
+    }
+    deterministic.certifications.mismatches.forEach(m => {
+      if (!scorecard.red_flags.includes(m)) {
+        scorecard.red_flags.push(m);
+      }
+    });
+  }
+
+  // 3. Enforce Axis B Timeline consistency flags (Overlaps/Tenure anomalies)
+  if (!deterministic.timeline.valid) {
+    scorecard.trust_score = Math.min(scorecard.trust_score, 80);
+    if (scorecard.trust_level === 'High') {
+      scorecard.trust_level = 'Medium';
+    }
+    deterministic.timeline.flags.forEach(f => {
+      if (!scorecard.red_flags.includes(f)) {
+        scorecard.red_flags.push(f);
+      }
+    });
+  }
+
+  // Synchronize dynamic values inside trust_breakdown object
+  if (scorecard.trust_breakdown) {
+    if (scorecard.trust_breakdown.chronology_audit) {
+      scorecard.trust_breakdown.chronology_audit.valid = deterministic.chronology.valid;
+    }
+    if (scorecard.trust_breakdown.cert_mapping) {
+      scorecard.trust_breakdown.cert_mapping.valid = deterministic.certifications.valid;
+    }
+    if (scorecard.trust_breakdown.timeline_consistency) {
+      scorecard.trust_breakdown.timeline_consistency.valid = deterministic.timeline.valid;
+    }
+  }
+
+  // 4. Enforce Axis A Must-Have Hard Gates (Two-Pass Model)
+  const mustHavesList = jd.must_haves || [];
+  const checkMustHaveMatch = (term: string) => {
+    const termLower = term.toLowerCase().trim();
+    if (!termLower) return true;
+    
+    const modulesMatch = (profile.modules_claimed || []).some(m => m.toLowerCase().includes(termLower));
+    const certsMatch = (profile.certs_claimed || []).some(c => c.toLowerCase().includes(termLower));
+    const projectsMatch = (profile.projects || []).some(p => 
+      (p.details || '').toLowerCase().includes(termLower) || 
+      (p.client || '').toLowerCase().includes(termLower) ||
+      (p.module || '').toLowerCase().includes(termLower)
+    );
+    const employersMatch = (profile.employers || []).some(emp => 
+      (emp.name || '').toLowerCase().includes(termLower) || 
+      (emp.title || '').toLowerCase().includes(termLower) ||
+      (emp.clients || []).some(cl => cl.toLowerCase().includes(termLower))
+    );
+    
+    return modulesMatch || certsMatch || projectsMatch || employersMatch;
+  };
+
+  const failedMustHaves = mustHavesList.filter(m => !checkMustHaveMatch(m));
+  
+  if (failedMustHaves.length > 0) {
+    // Failing must-have gate removes candidate from ranked consideration -> downgrade to weak match
+    if (scorecard.recommendation_tier !== 'contradicted') {
+      scorecard.recommendation_tier = 'weak_match';
+      scorecard.fit_score = Math.min(scorecard.fit_score, 45); // cap fit score
+    }
+    failedMustHaves.forEach(m => {
+      const gateFlag = `Failed Must-Have Gate: Resume lacks evidence of required criteria "${m}".`;
+      if (!scorecard.red_flags.includes(gateFlag)) {
+        scorecard.red_flags.push(gateFlag);
+      }
+    });
+  }
+
+  return scorecard;
 }
 
 export async function auditEmployerPlausibility(
