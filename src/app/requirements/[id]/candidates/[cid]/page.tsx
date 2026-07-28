@@ -35,6 +35,8 @@ export default function CandidateScorecard() {
   const [grading, setGrading] = useState(false);
   const [gradingError, setGradingError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [comments, setComments] = useState<any[]>([]);
+  const [newCommentText, setNewCommentText] = useState('');
 
   // Accordion state for evidence quotes
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
@@ -58,6 +60,8 @@ export default function CandidateScorecard() {
       setRequirement(req);
       setCandidate(cand);
       setScore(scr);
+      const coms = await candidateService.getComments(candId);
+      setComments(coms);
     } catch (e) {
       console.error(e);
     } finally {
@@ -149,6 +153,34 @@ export default function CandidateScorecard() {
       setGradingError(err.message || 'An error occurred during grading.');
     } finally {
       setGrading(false);
+    }
+  };
+
+  const handleAddComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCommentText.trim()) return;
+    try {
+      const author = localStorage.getItem('os_user') 
+        ? JSON.parse(localStorage.getItem('os_user')!).email 
+        : 'recruiter@oraclescreen.com';
+
+      await candidateService.addComment(candId, author, newCommentText);
+      setNewCommentText('');
+      const coms = await candidateService.getComments(candId);
+      setComments(coms);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    if (!confirm('Are you sure you want to delete this comment?')) return;
+    try {
+      await candidateService.deleteComment(commentId);
+      const coms = await candidateService.getComments(candId);
+      setComments(coms);
+    } catch (err) {
+      console.error(err);
     }
   };
 
@@ -822,6 +854,61 @@ export default function CandidateScorecard() {
                   </div>
                 </div>
               )}
+            </div>
+
+            {/* Recruiter Collaboration Notes */}
+            <div className="glass-card rounded-xl p-6 border border-gray-850 space-y-6">
+              <div className="flex items-center gap-2 border-b border-gray-850 pb-4">
+                <FileText className="h-5 w-5 text-orange-655" />
+                <h3 className="text-sm font-black uppercase tracking-wider text-gray-300">Recruiter Collaboration Notes</h3>
+              </div>
+
+              {/* Comments Timeline */}
+              <div className="space-y-4">
+                {comments.length === 0 ? (
+                  <p className="text-xs text-gray-500 italic">No notes or comments added yet. Use the form below to start collaborating.</p>
+                ) : (
+                  <div className="space-y-3.5 max-h-80 overflow-y-auto pr-1">
+                    {comments.map((comment) => (
+                      <div key={comment.id} className="bg-gray-900 border border-gray-855 p-3.5 rounded-lg space-y-1.5 relative group">
+                        <div className="flex justify-between items-center text-[10px] text-gray-500 font-bold uppercase tracking-wider">
+                          <span>{comment.author}</span>
+                          <span>{new Date(comment.created_at).toLocaleString()}</span>
+                        </div>
+                        <p className="text-xs text-gray-300 leading-relaxed font-medium">
+                          {comment.text}
+                        </p>
+                        <button
+                          onClick={() => handleDeleteComment(comment.id)}
+                          className="absolute right-3.5 bottom-3 text-red-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all text-[9px] font-black uppercase tracking-widest cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Add Comment Form */}
+              <form onSubmit={handleAddComment} className="space-y-3 pt-4 border-t border-gray-850">
+                <textarea
+                  rows={3}
+                  value={newCommentText}
+                  onChange={(e) => setNewCommentText(e.target.value)}
+                  placeholder="Leave a evaluation review note on this candidate..."
+                  className="w-full rounded-lg border border-gray-850 bg-gray-950 p-3 text-xs text-gray-300 placeholder-gray-650 outline-none focus:border-orange-500/50 leading-relaxed"
+                  required
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-500 transition-all cursor-pointer"
+                  >
+                    Save Collaboration Note
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}

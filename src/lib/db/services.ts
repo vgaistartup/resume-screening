@@ -99,6 +99,7 @@ const getMockStore = () => {
         },
         status: 'done',
         error: null,
+        stage: 'offered',
         created_at: new Date(Date.now() - 3600000 * 4).toISOString()
       },
       {
@@ -125,6 +126,7 @@ const getMockStore = () => {
         },
         status: 'done',
         error: null,
+        stage: 'tech_interview',
         created_at: new Date(Date.now() - 3600000 * 2).toISOString()
       },
       {
@@ -150,6 +152,7 @@ const getMockStore = () => {
         },
         status: 'done',
         error: null,
+        stage: 'rejected',
         created_at: new Date(Date.now() - 3600000).toISOString()
       }
     ];
@@ -290,16 +293,23 @@ const getMockStore = () => {
       requirements: seedRequirements,
       candidates: seedCandidates,
       scores: seedScores,
+      comments: [],
+      audit_logs: [],
       currentUser: { id: 'mock-user-123', email: 'recruiter@oraclescreen.com', role: 'admin' }
     };
     saveMockStore(store);
     return store;
   }
 
+  const com = localStorage.getItem('os_comments');
+  const aud = localStorage.getItem('os_audit_logs');
+
   return {
     requirements: req ? JSON.parse(req) : [],
     candidates: cand ? JSON.parse(cand) : [],
     scores: sc ? JSON.parse(sc) : [],
+    comments: com ? JSON.parse(com) : [],
+    audit_logs: aud ? JSON.parse(aud) : [],
     currentUser: user ? JSON.parse(user) : { id: 'mock-user-123', email: 'recruiter@oraclescreen.com', role: 'admin' },
   };
 };
@@ -309,6 +319,8 @@ const saveMockStore = (store: any) => {
   localStorage.setItem('os_requirements', JSON.stringify(store.requirements));
   localStorage.setItem('os_candidates', JSON.stringify(store.candidates));
   localStorage.setItem('os_scores', JSON.stringify(store.scores));
+  localStorage.setItem('os_comments', JSON.stringify(store.comments || []));
+  localStorage.setItem('os_audit_logs', JSON.stringify(store.audit_logs || []));
   localStorage.setItem('os_user', JSON.stringify(store.currentUser));
 };
 
@@ -468,6 +480,7 @@ export const candidateService = {
         raw_text: resumeText,
         parsed_profile: null,
         status: 'queued',
+        stage: 'screening',
         error: null,
         created_at: new Date().toISOString(),
       };
@@ -583,6 +596,121 @@ export const candidateService = {
     }
     const supabase = createBrowserClient();
     await supabase.from('candidates').update({ status, error: errorMsg }).eq('id', id);
+  },
+
+  async updateCandidateStage(id: string, stage: string) {
+    if (isMock) {
+      const store = getMockStore();
+      const cand = store.candidates.find((c: any) => c.id === id);
+      if (cand) {
+        cand.stage = stage;
+        saveMockStore(store);
+        candidateService.logAuditEvent(
+          cand.org_id || 'mock-org-123',
+          'CANDIDATE_STAGE_CHANGE',
+          `Candidate "${cand.name}" moved to stage: "${stage.toUpperCase()}"`,
+          store.currentUser?.email || 'recruiter@oraclescreen.com'
+        );
+      }
+      return cand || null;
+    }
+    const supabase = createBrowserClient();
+    const { data, error } = await supabase
+      .from('candidates')
+      .update({ stage })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  async logAuditEvent(orgId: string, eventType: string, description: string, createdBy: string) {
+    const log = {
+      id: Math.random().toString(36).substr(2, 9),
+      org_id: orgId,
+      event_type: eventType,
+      description,
+      created_by: createdBy,
+      created_at: new Date().toISOString()
+    };
+    if (isMock) {
+      const store = getMockStore();
+      if (!store.audit_logs) store.audit_logs = [];
+      store.audit_logs.push(log);
+      saveMockStore(store);
+      return log;
+    }
+    const supabase = createBrowserClient();
+    await supabase.from('audit_logs').insert(log);
+    return log;
+  },
+
+  async getAuditLogs() {
+    if (isMock) {
+      const store = getMockStore();
+      return store.audit_logs || [];
+    }
+    const supabase = createBrowserClient();
+    const { data, error } = await supabase
+      .from('audit_logs')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data || [];
+  },
+
+  async addComment(candidateId: string, author: string, text: string) {
+    const comment = {
+      id: Math.random().toString(36).substr(2, 9),
+      candidate_id: candidateId,
+      author,
+      text,
+      created_at: new Date().toISOString()
+    };
+    if (isMock) {
+      const store = getMockStore();
+      if (!store.comments) store.comments = [];
+      store.comments.push(comment);
+      saveMockStore(store);
+      return comment;
+    }
+    const supabase = createBrowserClient();
+    const { data, error } = await supabase
+      .from('comments')
+      .insert(comment)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  async getComments(candidateId: string) {
+    if (isMock) {
+      const store = getMockStore();
+      return (store.comments || []).filter((c: any) => c.candidate_id === candidateId);
+    }
+    const supabase = createBrowserClient();
+    const { data, error } = await supabase
+      .from('comments')
+      .select('*')
+      .eq('candidate_id', candidateId)
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    return data || [];
+  },
+
+  async deleteComment(commentId: string) {
+    if (isMock) {
+      const store = getMockStore();
+      store.comments = (store.comments || []).filter((c: any) => c.id !== commentId);
+      saveMockStore(store);
+      return { success: true };
+    }
+    const supabase = createBrowserClient();
+    const { error } = await supabase.from('comments').delete().eq('id', commentId);
+    if (error) throw error;
+    return { success: true };
   },
 
   async triggerScreening(candidateId: string) {

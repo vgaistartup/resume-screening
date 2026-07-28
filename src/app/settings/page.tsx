@@ -3,8 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
-import { authService } from '@/lib/db/services';
-import { Settings, Users, Cpu, Sliders, ShieldCheck, ShieldAlert, Plus, Save } from 'lucide-react';
+import { authService, candidateService } from '@/lib/db/services';
+import { Settings, Users, Cpu, Sliders, ShieldCheck, ShieldAlert, Plus, Save, History } from 'lucide-react';
 
 export default function WorkspaceSettings() {
   const router = useRouter();
@@ -34,6 +34,9 @@ export default function WorkspaceSettings() {
   // Success Notification
   const [success, setSuccess] = useState<string | null>(null);
 
+  // Audit Logs State
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+
   useEffect(() => {
     authService.getCurrentUser().then((user) => {
       if (!user) router.push('/login');
@@ -48,6 +51,8 @@ export default function WorkspaceSettings() {
 
     const savedModelScore = localStorage.getItem('os_model_score');
     if (savedModelScore) setModelScore(savedModelScore);
+
+    candidateService.getAuditLogs().then(logs => setAuditLogs(logs));
   }, [router]);
 
   const totalWeight = weights.skills + weights.experience + weights.certs + weights.domain + weights.recency + weights.quality;
@@ -60,15 +65,29 @@ export default function WorkspaceSettings() {
     }));
   };
 
-  const handleSaveWeights = () => {
+  const handleSaveWeights = async () => {
     if (!isWeightValid) return;
     localStorage.setItem('os_custom_weights', JSON.stringify(weights));
+    await candidateService.logAuditEvent(
+      'mock-org-123',
+      'WEIGHTS_CHANGE',
+      `Recruiter changed Axis A weights configuration (skills: ${weights.skills}%, exp: ${weights.experience}%, certs: ${weights.certs}%)`,
+      'recruiter@oraclescreen.com'
+    );
+    candidateService.getAuditLogs().then(logs => setAuditLogs(logs));
     triggerSuccess('Scoring weights saved successfully.');
   };
 
-  const handleSaveModels = () => {
+  const handleSaveModels = async () => {
     localStorage.setItem('os_model_extract', modelExtract);
     localStorage.setItem('os_model_score', modelScore);
+    await candidateService.logAuditEvent(
+      'mock-org-123',
+      'MODEL_CHANGE',
+      `Recruiter updated models: Call A to "${modelExtract}", Call B to "${modelScore}"`,
+      'recruiter@oraclescreen.com'
+    );
+    candidateService.getAuditLogs().then(logs => setAuditLogs(logs));
     triggerSuccess('LLM configurations updated.');
   };
 
@@ -125,6 +144,10 @@ export default function WorkspaceSettings() {
               <a href="#members" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 hover:text-gray-900 hover:bg-gray-900/50 transition-all">
                 <Users className="h-4 w-4" />
                 <span>Organization Recruiter Seats</span>
+              </a>
+              <a href="#audit" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 hover:text-gray-900 hover:bg-gray-900/50 transition-all">
+                <History className="h-4 w-4" />
+                <span>System Audit Logs</span>
               </a>
             </div>
           </div>
@@ -374,6 +397,36 @@ export default function WorkspaceSettings() {
                   </button>
                 </div>
               </form>
+            </section>
+
+            {/* Panel 4: System Audit Log Trail */}
+            <section id="audit" className="glass-card rounded-xl p-6 border border-gray-850 space-y-6">
+              <div className="flex items-center gap-2 border-b border-gray-850 pb-4">
+                <History className="h-5 w-5 text-orange-655" />
+                <h2 className="text-sm font-black uppercase tracking-wider text-gray-300">System Audit Log Trail</h2>
+              </div>
+
+              <div className="space-y-3">
+                <span className="text-[10px] uppercase tracking-wider text-gray-500 font-bold block">
+                  Workspace Activity Timeline
+                </span>
+                {auditLogs.length === 0 ? (
+                  <p className="text-xs text-gray-500 italic">No workspace audit logs recorded yet.</p>
+                ) : (
+                  <div className="divide-y divide-gray-855 border border-gray-850 rounded-lg overflow-hidden bg-gray-900/10 max-h-64 overflow-y-auto">
+                    {auditLogs.map((log) => (
+                      <div key={log.id} className="p-3 text-[11px] leading-relaxed space-y-1 hover:bg-gray-900/20 transition-all">
+                        <div className="flex justify-between items-center text-[9px] text-gray-550 font-black uppercase tracking-wider">
+                          <span className="text-orange-500 bg-orange-500/5 px-1.5 py-0.5 rounded border border-orange-500/10">{log.event_type}</span>
+                          <span>{new Date(log.created_at).toLocaleString()}</span>
+                        </div>
+                        <p className="text-gray-300 font-medium">{log.description}</p>
+                        <p className="text-[9px] text-gray-500 italic">Triggered by: {log.created_by}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </section>
           </div>
         </div>

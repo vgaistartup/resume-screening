@@ -31,7 +31,7 @@ export default function RequirementCandidates() {
   const [candidates, setCandidates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [globalPool, setGlobalPool] = useState<any[]>([]);
-  const [activeTab, setActiveTab] = useState<'shortlist' | 'database'>('shortlist');
+  const [activeTab, setActiveTab] = useState<'shortlist' | 'database' | 'kanban'>('shortlist');
   const [poolLoading, setPoolLoading] = useState(false);
 
   // Resume Upload State
@@ -645,6 +645,44 @@ export default function RequirementCandidates() {
               </div>
             </div>
 
+            {/* Stage Conversion Funnel Analytics */}
+            {candidates.length > 0 && (
+              <div className="glass-card rounded-xl p-6 border border-gray-850 space-y-4">
+                <div className="flex justify-between items-center border-b border-gray-850 pb-3">
+                  <h3 className="text-xs font-black uppercase tracking-widest text-gray-300">
+                    Stage Conversion Funnel Analytics
+                  </h3>
+                  <span className="text-[10px] text-gray-500 font-bold">
+                    Active Pipeline Funnel Rates
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 items-center">
+                  {[
+                    { label: 'Screened (Axis A/B)', count: candidates.length, color: 'from-blue-600 to-blue-500' },
+                    { label: 'Technical Interview', count: candidates.filter(c => c.stage === 'tech_interview').length, color: 'from-yellow-600 to-yellow-500' },
+                    { label: 'Transcript Vetting', count: candidates.filter(c => c.stage === 'transcript_evaluation').length, color: 'from-orange-600 to-orange-500' },
+                    { label: 'Offered Status', count: candidates.filter(c => c.stage === 'offered').length, color: 'from-green-600 to-green-500' }
+                  ].map((stage, idx, arr) => {
+                    const pct = idx === 0 ? 100 : Math.round((stage.count / arr[0].count) * 100);
+                    return (
+                      <div key={stage.label} className="bg-gray-900 border border-gray-850 p-4 rounded-xl flex flex-col items-center justify-center text-center space-y-1 relative">
+                        <span className="text-[9px] uppercase tracking-wider font-extrabold text-gray-500">{stage.label}</span>
+                        <p className="text-2xl font-black text-gray-255 leading-none">{stage.count}</p>
+                        <div className="w-full bg-gray-950 h-1.5 rounded-full overflow-hidden border border-gray-850 mt-1">
+                          <div className={`h-full bg-gradient-to-r ${stage.color}`} style={{ width: `${pct}%` }} />
+                        </div>
+                        <span className="text-[9px] font-bold text-gray-400 mt-0.5">{pct}% Conversion</span>
+                        {idx < 3 && (
+                          <div className="hidden md:block absolute -right-2 top-1/2 -translate-y-1/2 z-10 text-gray-700 text-xs font-black">&rarr;</div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Notification alert */}
             {message && (
               <div className={`flex items-start gap-2.5 rounded-lg border p-3.5 text-xs ${
@@ -833,6 +871,16 @@ export default function RequirementCandidates() {
                 Current Shortlist ({candidates.length})
               </button>
               <button
+                onClick={() => setActiveTab('kanban')}
+                className={`text-xs font-bold pb-2 px-1 border-b-2 transition-all cursor-pointer ${
+                  activeTab === 'kanban'
+                    ? 'border-orange-500 text-gray-205'
+                    : 'border-transparent text-gray-500 hover:text-gray-300'
+                }`}
+              >
+                Visual Pipeline Board
+              </button>
+              <button
                 onClick={() => setActiveTab('database')}
                 className={`text-xs font-bold pb-2 px-1 border-b-2 transition-all cursor-pointer ${
                   activeTab === 'database'
@@ -971,7 +1019,7 @@ export default function RequirementCandidates() {
                                 <p className={`text-[10px] line-clamp-1 ${
                                   score?.recommendation_tier === 'contradicted' || hasFailed
                                     ? 'text-red-405 font-bold'
-                                    : 'text-gray-550'
+                                    : 'text-gray-555'
                                 }`} title={topFlag}>
                                   {topFlag}
                                 </p>
@@ -982,7 +1030,7 @@ export default function RequirementCandidates() {
                                 <div className="flex items-center justify-center gap-2">
                                   <button
                                     onClick={() => handleDeleteCandidate(cand.id, cand.name)}
-                                    className="p-1.5 text-gray-500 hover:text-red-450 border border-transparent hover:border-gray-805 rounded transition-all cursor-pointer"
+                                    className="p-1.5 text-gray-500 hover:text-red-455 border border-transparent hover:border-gray-805 rounded transition-all cursor-pointer"
                                     title="Delete Record"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
@@ -1007,6 +1055,121 @@ export default function RequirementCandidates() {
                     </table>
                   </div>
                 )}
+              </div>
+            ) : activeTab === 'kanban' ? (
+              /* Kanban Pipeline Board Grid */
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-start">
+                {[
+                  { id: 'screening', title: 'Screening', color: 'border-blue-500/25 text-blue-400 bg-blue-500/5' },
+                  { id: 'tech_interview', title: 'Technical Interview', color: 'border-yellow-500/25 text-yellow-400 bg-yellow-500/5' },
+                  { id: 'transcript_evaluation', title: 'Transcript Vetting', color: 'border-orange-500/25 text-orange-400 bg-orange-500/5' },
+                  { id: 'offered', title: 'Offered', color: 'border-green-500/25 text-green-400 bg-green-500/5' },
+                  { id: 'rejected', title: 'Rejected', color: 'border-red-500/25 text-red-400 bg-red-500/5' }
+                ].map((col) => {
+                  const colCands = candidates.filter(c => (c.stage || 'screening') === col.id);
+                  return (
+                    <div key={col.id} className="glass-card rounded-xl p-4 border border-gray-850 space-y-3 min-h-[400px]">
+                      <div className="flex justify-between items-center pb-2 border-b border-gray-850">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-gray-350">
+                          {col.title}
+                        </span>
+                        <span className="text-[9px] font-black bg-gray-900 border border-gray-800 px-2 py-0.5 rounded-full text-gray-500">
+                          {colCands.length}
+                        </span>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {colCands.length === 0 ? (
+                          <div className="text-center py-8 text-[9px] text-gray-650 font-black uppercase tracking-wider">Empty Stage</div>
+                        ) : (
+                          colCands.map((cand) => {
+                            const score = cand.score;
+                            const isProcessing = ['queued', 'parsing', 'scoring', 'verifying'].includes(cand.status);
+                            
+                            const stagesOrder = ['screening', 'tech_interview', 'transcript_evaluation', 'offered', 'rejected'];
+                            const currentIdx = stagesOrder.indexOf(col.id);
+                            
+                            const moveStage = async (nextStage: string) => {
+                              try {
+                                await candidateService.updateCandidateStage(cand.id, nextStage);
+                                refreshCandidates(requirementId);
+                              } catch (err) {
+                                console.error('Failed to move stage', err);
+                              }
+                            };
+
+                            return (
+                              <div key={cand.id} className="bg-gray-900 border border-gray-855 p-3 rounded-lg space-y-2.5 shadow-[0_2px_6px_rgba(0,0,0,0.15)] group relative">
+                                <div className="space-y-1">
+                                  <p className="text-[11px] font-black text-gray-300 leading-tight truncate">{cand.name}</p>
+                                  <p className="text-[8.5px] text-gray-500 leading-none truncate">{cand.email}</p>
+                                </div>
+
+                                {score ? (
+                                  <div className="flex justify-between items-center">
+                                    <span className="text-[9px] font-black uppercase tracking-wider text-orange-500 bg-orange-500/5 px-1.5 py-0.5 rounded border border-orange-500/10">
+                                      Fit: {score.fit_score}%
+                                    </span>
+                                    <span className={`text-[8.5px] font-black uppercase px-1.5 py-0.5 rounded border ${
+                                      score.trust_level === 'High' 
+                                        ? 'bg-green-500/10 text-green-400 border-green-500/20' 
+                                        : 'bg-red-500/10 text-red-400 border-red-500/20'
+                                    }`}>
+                                      {score.trust_level}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <p className="text-[9px] text-gray-600 italic">Screening pending...</p>
+                                )}
+
+                                <div className="flex items-center justify-between pt-2 border-t border-gray-855 text-[9px] font-bold text-gray-500">
+                                  <div className="flex gap-1.5">
+                                    {currentIdx > 0 && (
+                                      <button 
+                                        onClick={() => moveStage(stagesOrder[currentIdx - 1])}
+                                        className="hover:text-gray-300 px-1.5 py-0.5 border border-gray-800 hover:border-gray-700 bg-gray-950 rounded cursor-pointer"
+                                        title="Move Left"
+                                      >
+                                        &larr;
+                                      </button>
+                                    )}
+                                    {currentIdx < stagesOrder.length - 1 && (
+                                      <button 
+                                        onClick={() => moveStage(stagesOrder[currentIdx + 1])}
+                                        className="hover:text-gray-300 px-1.5 py-0.5 border border-gray-800 hover:border-gray-700 bg-gray-950 rounded cursor-pointer"
+                                        title="Move Right"
+                                      >
+                                        &rarr;
+                                      </button>
+                                    )}
+                                    {col.id !== 'rejected' && (
+                                      <button 
+                                        onClick={() => moveStage('rejected')}
+                                        className="hover:text-red-400 px-1.5 py-0.5 border border-gray-800 hover:border-red-950 bg-gray-950 rounded cursor-pointer"
+                                        title="Reject Candidate"
+                                      >
+                                        &times;
+                                      </button>
+                                    )}
+                                  </div>
+                                  
+                                  {score && !isProcessing && (
+                                    <Link 
+                                      href={`/requirements/${requirementId}/candidates/${cand.id}`}
+                                      className="text-orange-500 hover:underline text-[9px] font-extrabold uppercase tracking-wider"
+                                    >
+                                      Scorecard &rarr;
+                                    </Link>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               /* Talent Pool Database Recommendations Card */
