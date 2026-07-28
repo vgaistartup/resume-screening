@@ -112,13 +112,21 @@ export const scorecardSchema = z.object({
   recommendation_tier: z.enum(['strong_match_high_trust', 'strong_match_low_trust', 'weak_match', 'contradicted']),
   red_flags: z.array(z.string()),
   green_flags: z.array(z.string()),
-  followup_questions: z.array(z.string()),
+  followup_questions: z.array(
+    z.object({
+      question: z.string(),
+      expected_answer: z.string(),
+    })
+  ),
   evidence_citations: z.array(
     z.object({
       resume_line: z.string(),
       explanation: z.string(),
     })
   ),
+  interview_score: z.number().nullable().optional(),
+  interview_feedback: z.string().nullable().optional(),
+  interview_transcript: z.string().nullable().optional(),
 });
 
 export type Scorecard = z.infer<typeof scorecardSchema>;

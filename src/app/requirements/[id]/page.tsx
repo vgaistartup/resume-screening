@@ -230,7 +230,7 @@ export default function RequirementCandidates() {
       let recTier: any = 'weak_match';
       let redFlags: string[] = [];
       let greenFlags: string[] = [];
-      let questions: string[] = [];
+      let questions: { question: string; expected_answer: string }[] = [];
 
       if (txt.includes('ledger') || txt.includes('gl')) {
         fitScore = 82;
@@ -251,14 +251,14 @@ export default function RequirementCandidates() {
         recTier = 'contradicted';
         redFlags = determ.chronology.contradictions;
         questions = [
-          'Can you explain the pre-GA date listed for your Fusion Cloud project?',
-          'What tables did you configure in that timeline?'
+          { question: 'Can you explain the pre-GA date listed for your Fusion Cloud project?', expected_answer: 'Explain timeline details or admit error.' },
+          { question: 'What tables did you configure in that timeline?', expected_answer: 'Explain the tables like GL_BALANCES used.' }
         ];
       } else if (determ.timeline.flags.length > 0) {
         trustScore = 40;
         recTier = 'strong_match_low_trust';
         redFlags = determ.timeline.flags;
-        questions = ['Explain the overlapping employment dates listed in your resume.'];
+        questions = [{ question: 'Explain the overlapping employment dates listed in your resume.', expected_answer: 'Provide verification of dual employment or transition details.' }];
       } else if (fitScore >= 70) {
         recTier = 'strong_match_high_trust';
       }
@@ -284,7 +284,7 @@ export default function RequirementCandidates() {
         recommendation_tier: recTier,
         red_flags: redFlags,
         green_flags: greenFlags,
-        followup_questions: questions.length > 0 ? questions : ['Describe your most complex General Ledger setup.'],
+        followup_questions: questions.length > 0 ? questions : [{ question: 'Describe your most complex General Ledger setup.', expected_answer: 'Explain COA structure, SLA custom rules, and journal routing.' }],
         evidence_citations: [
           { resume_line: 'General Ledger setup and support', explanation: 'Evidence of GL knowledge' }
         ]

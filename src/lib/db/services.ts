@@ -180,8 +180,14 @@ const getMockStore = () => {
         red_flags: [],
         green_flags: ['Active verified 1Z0-1054 certification', '12+ years experience', 'Full lifecycle implementation experience'],
         followup_questions: [
-          'Can you describe a scenario where you had to override the default SLA rules in Payables or General Ledger?',
-          'What was the primary business driver for setting up a secondary ledger instead of a reporting currency in your FedEx project?'
+          {
+            question: 'Can you describe a scenario where you had to override the default SLA rules in Payables or General Ledger?',
+            expected_answer: 'Expected answer should explain creating custom journal line rules and ADR rules mapping to specific segments, specifying the source fields.'
+          },
+          {
+            question: 'What was the primary business driver for setting up a secondary ledger instead of a reporting currency in your FedEx project?',
+            expected_answer: 'Expected answer should detail differing accounting methods (e.g., US GAAP vs Local Statutory) or different currency/COA requirements that a simple reporting currency cannot cover.'
+          }
         ],
         evidence: [
           { resume_line: 'Configured secondary ledgers, Data Access Sets, and complex SLA rules for foreign subsidiaries.', explanation: 'Direct evidence of advanced GL setup authority.' }
@@ -218,8 +224,14 @@ const getMockStore = () => {
         ],
         green_flags: [],
         followup_questions: [
-          'Explain the six-month overlap between Company A and Company B. Were you working two full-time roles concurrently?',
-          'What architectural responsibilities did you hold at Company A having just graduated from college that same month?'
+          {
+            question: 'Explain the six-month overlap between Company A and Company B. Were you working two full-time roles concurrently?',
+            expected_answer: 'Candidate should explain if it was a transition period, part-time overlap, or dual employment.'
+          },
+          {
+            question: 'What architectural responsibilities did you hold at Company A having just graduated from college that same month?',
+            expected_answer: 'Candidate should justify their principal architecture role, specifying mentoring, solution designs, or tech lead responsibilities despite low seniority.'
+          }
         ],
         evidence: [
           { resume_line: 'Principal Solution Architect (June 2023 - Dec 2024)', explanation: 'Unusual title progression given 2023 college graduation.' }
@@ -256,8 +268,14 @@ const getMockStore = () => {
         ],
         green_flags: [],
         followup_questions: [
-          'Your resume states you implemented Oracle Fusion GL from 2008 to 2010, but Oracle Fusion Cloud was not released until late 2011. Can you explain this discrepancy?',
-          'Why is exam code 1Z0-1046 (which is Oracle Global HR) listed on your resume as an Oracle General Ledger certification?'
+          {
+            question: 'Your resume states you implemented Oracle Fusion GL from 2008 to 2010, but Oracle Fusion Cloud was not released until late 2011. Can you explain this discrepancy?',
+            expected_answer: 'Candidate should explain if it was an on-premises EBS release that was mistyped, or a pilot project, or clarify the timeline conflict.'
+          },
+          {
+            question: 'Why is exam code 1Z0-1046 (which is Oracle Global HR) listed on your resume as an Oracle General Ledger certification?',
+            expected_answer: 'Candidate should admit a clerical error or explain the certification mapping discrepancy.'
+          }
         ],
         evidence: [
           { resume_line: 'Implemented Fusion Financials General Ledger Cloud solution (2008-01 - 2010-12)', explanation: 'Direct release timeline contradiction.' }
@@ -564,6 +582,38 @@ export const scoreService = {
       .select('*')
       .eq('candidate_id', candidateId)
       .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+
+  async updateScoreWithInterview(
+    candidateId: string,
+    interviewScore: number,
+    interviewFeedback: string,
+    interviewTranscript: string
+  ) {
+    if (isMock) {
+      const store = getMockStore();
+      const score = store.scores.find((s: any) => s.candidate_id === candidateId);
+      if (score) {
+        score.interview_score = interviewScore;
+        score.interview_feedback = interviewFeedback;
+        score.interview_transcript = interviewTranscript;
+        saveMockStore(store);
+      }
+      return score || null;
+    }
+    const supabase = createBrowserClient();
+    const { data, error } = await supabase
+      .from('scores')
+      .update({
+        interview_score: interviewScore,
+        interview_feedback: interviewFeedback,
+        interview_transcript: interviewTranscript
+      })
+      .eq('candidate_id', candidateId)
+      .select('*')
       .maybeSingle();
     if (error) throw error;
     return data;

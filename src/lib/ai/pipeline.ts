@@ -191,6 +191,10 @@ CRITICAL SCORING RUBRIC:
 4. Evidence Citations:
    - Provide exact citations matching sentences in the resume for your sub-score decisions.
 
+5. AI Interviewer Follow-up Questions & Expected Answers:
+   - For any red flags, chronology contradictions, or technical details requiring verification, generate 3-5 challenging technical follow-up questions.
+   - For each question, provide a detailed "expected_answer" outlining what a genuine Oracle functional/technical expert should say (mentioning specific configuration paths, setup tasks, database tables like GL_BALANCES/AP_INVOICES_ALL, or transaction flows) to confirm their credentials.
+
 Output must be JSON conforming to the requested schema. Provide clear explanations for every score.`;
 
   const userContent = `Evaluate this candidate profile against the JD.

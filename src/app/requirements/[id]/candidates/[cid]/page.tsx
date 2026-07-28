@@ -31,6 +31,10 @@ export default function CandidateScorecard() {
   const [candidate, setCandidate] = useState<any>(null);
   const [score, setScore] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [transcriptText, setTranscriptText] = useState('');
+  const [grading, setGrading] = useState(false);
+  const [gradingError, setGradingError] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
 
   // Accordion state for evidence quotes
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
@@ -103,6 +107,49 @@ export default function CandidateScorecard() {
 
   const toggleSection = (section: string) => {
     setExpandedSection(prev => (prev === section ? null : section));
+  };
+
+  const handleGradeTranscript = async () => {
+    if (!transcriptText.trim()) return;
+    try {
+      setGrading(true);
+      setGradingError(null);
+
+      const customModelScore = localStorage.getItem('os_model_score') || undefined;
+
+      const res = await fetch('/api/screen/interview/evaluate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jd: requirement?.parsed_jd,
+          parsedProfile: candidate?.parsed_profile,
+          followupQuestions: score?.followup_questions,
+          transcriptText,
+          modelScore: customModelScore
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error('Failed to grade transcript');
+      }
+
+      const data = await res.json();
+      if (data.success) {
+        const updatedScore = await scoreService.updateScoreWithInterview(
+          candId,
+          data.evaluation.interview_score,
+          data.evaluation.interview_feedback,
+          transcriptText
+        );
+        setScore(updatedScore);
+        setShowForm(false);
+      }
+    } catch (err: any) {
+      console.error(err);
+      setGradingError(err.message || 'An error occurred during grading.');
+    } finally {
+      setGrading(false);
+    }
   };
 
   // Helper to draw circular score dial SVG
@@ -646,19 +693,135 @@ export default function CandidateScorecard() {
                 <span>AI Interviewer Follow-up Questions (Anomalies Verification)</span>
               </h3>
               <p className="text-xs text-gray-400 leading-relaxed">
-                Use these target, module-specific questions during live interviews to verify the credibility of the flagged claims or investigate depth:
+                Use these targeted, module-specific questions during live interviews to verify the credibility of flagged claims or investigate depth:
               </p>
 
-              <ol className="space-y-3.5 pl-0">
-                {score?.followup_questions?.map((q: string, idx: number) => (
-                  <li key={idx} className="flex gap-3 text-xs leading-relaxed text-gray-300 font-medium">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-orange-500/10 text-orange-605 font-bold text-[10px] border border-orange-500/20">
-                      {idx + 1}
-                    </span>
-                    <span>{q}</span>
-                  </li>
-                ))}
+              <ol className="space-y-4 pl-0 list-none">
+                {score?.followup_questions?.map((item: any, idx: number) => {
+                  const qText = typeof item === 'string' ? item : item?.question || '';
+                  const expected = typeof item === 'string' ? '' : item?.expected_answer || '';
+                  return (
+                    <li key={idx} className="space-y-2">
+                      <div className="flex gap-3 text-xs leading-relaxed text-gray-300 font-medium">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-orange-500/10 text-orange-605 font-bold text-[10px] border border-orange-500/20">
+                          {idx + 1}
+                        </span>
+                        <span>{qText}</span>
+                      </div>
+                      {expected && (
+                        <div className="ml-8 bg-gray-900 border border-gray-850 p-3 rounded-lg text-xs text-gray-450 space-y-1">
+                          <span className="font-extrabold uppercase tracking-wider text-green-500 text-[9px] block">Expected Answer Benchmark:</span>
+                          <p className="leading-relaxed font-medium">{expected}</p>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
+            </div>
+
+            {/* Live Interview Assessment Section */}
+            <div className="glass-card rounded-xl p-6 border border-gray-850 space-y-6 bg-gray-900/10">
+              <div className="flex items-center justify-between border-b border-gray-850 pb-4">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-5 w-5 text-orange-655" />
+                  <h3 className="text-sm font-black uppercase tracking-wider text-gray-300">Live Interview Transcript Assessment</h3>
+                </div>
+                {score?.interview_score !== undefined && score?.interview_score !== null && !showForm && (
+                  <span className="bg-orange-500/10 text-orange-400 border border-orange-500/20 px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider">
+                    Graded Score: {score.interview_score}/100
+                  </span>
+                )}
+              </div>
+
+              {/* Case A: Already graded and not editing */}
+              {score?.interview_score !== undefined && score?.interview_score !== null && !showForm ? (
+                <div className="space-y-6">
+                  <div className="flex flex-col md:flex-row gap-6 items-center md:items-start bg-gray-900/50 p-5 rounded-xl border border-gray-850">
+                    <ScoreDial 
+                      score={score.interview_score} 
+                      label="Interview Score" 
+                      colorClass="stroke-orange-550" 
+                    />
+                    
+                    <div className="flex-1 space-y-3">
+                      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-305">
+                        <span>AI Interviewer Evaluation Feedback</span>
+                      </div>
+                      <p className="text-xs text-gray-400 leading-relaxed font-medium whitespace-pre-line">
+                        {score.interview_feedback}
+                      </p>
+                      
+                      {score.interview_transcript && (
+                        <details className="text-xs font-bold text-gray-500 cursor-pointer">
+                          <summary className="hover:text-gray-350 select-none">View Submitted Transcript</summary>
+                          <div className="mt-2.5 p-3 rounded-lg bg-gray-950 border border-gray-900 font-mono text-[10px] text-gray-400 whitespace-pre-wrap max-h-48 overflow-y-auto cursor-text">
+                            {score.interview_transcript}
+                          </div>
+                        </details>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      onClick={() => {
+                        setTranscriptText(score.interview_transcript || '');
+                        setShowForm(true);
+                      }}
+                      className="rounded-lg border border-gray-800 bg-gray-900/50 px-4 py-2 text-xs font-bold text-orange-400 hover:bg-orange-500/10 transition-all cursor-pointer"
+                    >
+                      Re-Evaluate Transcript
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* Case B: Input Form */
+                <div className="space-y-4">
+                  <p className="text-xs text-gray-400 leading-relaxed">
+                    Paste the conversation transcript of your technical screening or live interview. The engine will cross-evaluate the candidate’s answers against the expected technical benchmarks and calculate an updated Interview Score.
+                  </p>
+
+                  <div className="space-y-2">
+                    <label className="block text-[10px] uppercase font-bold text-gray-500 tracking-wider">
+                      Paste Transcript Text
+                    </label>
+                    <textarea
+                      rows={8}
+                      value={transcriptText}
+                      onChange={(e) => setTranscriptText(e.target.value)}
+                      placeholder="Interviewer: Can you explain your 1Z0-1054 exam claims?&#10;Candidate: Sure, I configured Oracle Fusion Financials General Ledger Cloud in 2021..."
+                      className="w-full rounded-lg border border-gray-850 bg-gray-900/40 p-3.5 text-xs text-gray-350 placeholder-gray-700 outline-none focus:border-orange-500/50 font-medium leading-relaxed"
+                    />
+                  </div>
+
+                  {gradingError && (
+                    <p className="text-xs text-red-500 font-bold">{gradingError}</p>
+                  )}
+
+                  <div className="flex justify-end gap-3.5">
+                    {score?.interview_score !== undefined && score?.interview_score !== null && (
+                      <button
+                        onClick={() => setShowForm(false)}
+                        className="rounded-lg border border-gray-800 bg-transparent px-4 py-2 text-xs font-bold text-gray-400 hover:bg-gray-900 transition-all cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                    <button
+                      onClick={handleGradeTranscript}
+                      disabled={grading || !transcriptText.trim()}
+                      className="flex items-center gap-1.5 rounded-lg bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-500 transition-all disabled:opacity-40 cursor-pointer"
+                    >
+                      {grading ? (
+                        <span>Evaluating Transcript...</span>
+                      ) : (
+                        <span>Grade Transcript</span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
